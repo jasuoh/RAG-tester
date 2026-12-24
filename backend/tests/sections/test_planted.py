@@ -7,6 +7,7 @@ import pytest
 from conftest import MakeContext, by_id
 from fixtures import expected_failure, make_student
 from rag_tester.core.models import CheckResult, Mode, Status
+from rag_tester.core.process import CommandResult
 from rag_tester.sections.planted import planted
 
 
@@ -88,3 +89,41 @@ def test_failing_second_index_is_reported(indexed: MakeContext) -> None:
     results = by_id(planted(context))
     assert results["planted.index"].status == Status.FAIL
     assert results["planted.exact"].status == Status.FAIL
+
+
+def test_single_search_accepts_wide_and_wrapped_tables(
+    indexed: MakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = indexed()
+    real = context.cli
+
+    def cli(command: str, *args: str, **options: Any) -> CommandResult:
+        ran = real(command, *args, **options)
+        if command == "search":
+            lines = [ran.output[n : n + 9] for n in range(0, len(ran.output), 9)]
+            return ran.model_copy(update={"output": "\n".join(lines)})
+        return ran
+
+    monkeypatch.setattr(context, "cli", cli)
+    assert by_id(planted(context))["planted.single_search"].status == Status.PASS
+
+
+def test_single_search_needs_only_one_of_three_facts(
+    indexed: MakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A result at the edge may drop out when a project searches with another k."""
+    context = indexed()
+    real = context.cli
+    asked: list[str] = []
+
+    def cli(command: str, *args: str, **options: Any) -> CommandResult:
+        ran = real(command, *args, **options)
+        if command == "search":
+            asked.append(args[0])
+            if len(asked) < 3:
+                return ran.model_copy(update={"output": "something else"})
+        return ran
+
+    monkeypatch.setattr(context, "cli", cli)
+    assert by_id(planted(context))["planted.single_search"].status == Status.PASS
+    assert len(set(asked)) == 3

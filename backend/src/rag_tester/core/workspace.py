@@ -98,7 +98,10 @@ class Workspace:
             raise ProjectError(f"The last commit cannot be cloned: {cloned.stderr.strip()}")
         workspace._stored.mkdir()
         committed = workspace.root / "data"
-        if committed.is_dir():
+        if committed.is_symlink():
+            # It leads out of the copy. The files behind it are found in the original.
+            committed.unlink()
+        elif committed.is_dir():
             committed.rename(work_dir / "committed-data")
         return workspace
 

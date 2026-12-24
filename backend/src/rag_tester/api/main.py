@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from rag_tester.api.routes import make_config, make_router
-from rag_tester.store.repo import Repo
+from rag_tester.store.repo import Repo, StorageGone
 from rag_tester.store.reports import load_reports
 
 GIGABYTE = 1_000_000_000
@@ -64,6 +64,10 @@ def create_app(settings: Settings) -> FastAPI:
         if request.method not in READING and origin is not None and origin != own:
             return JSONResponse({"detail": "Request from another website."}, status_code=403)
         return await call_next(request)
+
+    @app.exception_handler(StorageGone)
+    async def explain_missing_storage(_request: Request, error: Exception) -> Response:
+        return JSONResponse({"detail": str(error)}, status_code=503)
 
     # Added last, so it runs first: a foreign host name never counts as our own.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])

@@ -1,3 +1,4 @@
+import shutil
 import threading
 from pathlib import Path
 
@@ -5,7 +6,7 @@ import pytest
 
 from rag_tester.core.context import RunConfig
 from rag_tester.core.models import CheckResult, Event, Mode, Section, Status, Verdict
-from rag_tester.store.repo import Repo, RunState, StateError
+from rag_tester.store.repo import Repo, RunState, StateError, StorageGone
 
 
 @pytest.fixture
@@ -147,3 +148,16 @@ def test_last_times_come_from_the_same_project_and_mode(repo: Repo, config: RunC
     assert set(repo.last_durations(config)) == {Section.SETUP}
     assert repo.last_durations(config.model_copy(update={"mode": Mode.FULL})) == {}
     assert repo.last_durations(config.model_copy(update={"project_name": "other"})) == {}
+
+
+def test_deleted_storage_is_named(tmp_path: Path, config: RunConfig) -> None:
+    """42 PCs clean goinfre while the tester runs. SQLite would go on with the old file."""
+    file = tmp_path / "database/tester.db"
+    repo = Repo.open(file)
+    repo.create_run(config)
+    shutil.rmtree(file.parent)
+    with pytest.raises(StorageGone, match="make run"):
+        repo.list_runs()
+    Repo.open(file)
+    with pytest.raises(StorageGone):
+        repo.list_runs()

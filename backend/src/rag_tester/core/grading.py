@@ -88,6 +88,8 @@ NAME = re.compile(
 
 
 def _names(answer: str) -> list[str]:
+    # Endless words from a stuck model would keep the search below busy for minutes.
+    answer = re.sub(r"[\w./-]{200,}", " ", answer)
     without_lists = re.sub(r"^\s*\d+[.)]\s", "", answer, flags=re.M)
     found = (match.strip(".-/") for match in NAME.findall(without_lists))
     return list(dict.fromkeys(name for name in found if name))

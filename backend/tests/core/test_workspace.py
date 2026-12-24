@@ -110,3 +110,23 @@ def test_linked_data_is_not_an_uncommitted_file(tmp_path: Path) -> None:
     (project / "data").symlink_to(tmp_path / "goinfre")
     (project / "notes.txt").write_text("new")
     assert describe_project(project, tmp_path / "scratch").uncommitted == ["notes.txt"]
+
+
+@pytest.mark.parametrize("target", ["../rag-data", "/goinfre/gone", "{tmp}/rag-data"])
+def test_committed_data_link_is_replaced(tmp_path: Path, target: str) -> None:
+    """`data/` in .gitignore does not match a link, so many commit one by accident."""
+    student = make_student(tmp_path / "student")
+    (tmp_path / "rag-data").mkdir()
+    (tmp_path / "rag-data/mine.txt").write_text("mine")
+    (student / "data").symlink_to(target.format(tmp=tmp_path))
+    git = ["git", "-c", "user.name=x", "-c", "user.email=x@example.com"]
+    subprocess.run([*git, "add", "-Af"], cwd=student, check=True)
+    subprocess.run([*git, "commit", "-qm", "Link"], cwd=student, check=True)
+    make_data(tmp_path / "files")
+    workspace = Workspace.create(student, tmp_path / "work")
+    files = find_data([tmp_path / "files"])
+    assert files.corpus is not None
+    workspace.add_data("full", files.corpus, files)
+    workspace.activate("full")
+    assert workspace.corpus.is_dir() and not workspace.data.is_symlink()
+    assert (tmp_path / "rag-data/mine.txt").read_text() == "mine"

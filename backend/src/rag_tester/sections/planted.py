@@ -235,8 +235,9 @@ def _offsets(ctx: RunContext, world: Planted, run: SearchRun) -> CheckResult:
 
 def _single(ctx: RunContext, facts: list[Fact], hits: Mapping[str, bool]) -> CheckResult:
     title = "search prints the same source for a single question"
-    fact = next((fact for fact in facts if hits[fact.id]), None)
-    if fact is None:
+    # A result at the edge may drop out with another k, so one miss proves nothing.
+    chosen = [fact for fact in facts if hits[fact.id]][:3]
+    if not chosen:
         return ctx.result(
             "planted.single_search",
             title,
@@ -244,13 +245,15 @@ def _single(ctx: RunContext, facts: list[Fact], hits: Mapping[str, bool]) -> Che
             mandatory=False,
             found="Not checked, because no fact was found.",
         )
-    ran = ctx.cli("search", fact.question, "--k", "5", timeout_s=120)
-    if ran.returncode != 0 or not ran.clean:
-        status, found = Status.FAIL, ended(ran)
-    elif Path(fact.file_path).name not in ran.output:
+    for fact in chosen:
+        ran = ctx.cli("search", fact.question, "--k", "5", timeout_s=120)
+        if ran.returncode != 0 or not ran.clean:
+            status, found = Status.FAIL, ended(ran)
+            break
+        if Path(fact.file_path).name in "".join(ran.output.split()):
+            status, found = Status.PASS, "The file is in the output"
+            break
         status, found = Status.FAIL, "The file is not in the output"
-    else:
-        status, found = Status.PASS, "The file is in the output"
     return ctx.result(
         "planted.single_search",
         title,

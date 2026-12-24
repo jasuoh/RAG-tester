@@ -50,7 +50,8 @@ slightly slow PC, a weak answer or an unusual design does not.
 - Your folder is never changed. The tester works on a copy of your **last commit**.
 - The datasets and the moulinette are not included. If your project does not contain them,
   drop the zip files on the page. They stay on your PC.
-- Your code runs in a container with internet access, so only test projects you trust.
+- Your code runs in a container with internet access. It can read your project, the folders its
+  links point to, and past results, so only test projects you trust.
 
 | Command | What it does |
 |---|---|
@@ -59,7 +60,8 @@ slightly slow PC, a weak answer or an unusual design does not.
 | `make clean` | Also delete temporary copies |
 | `make fclean` | Also delete downloads and the image, but keep the results in `reports/` |
 
-`STORAGE_DIR=/some/folder` replaces goinfre, and `DATA=~/42-files` is one more place to look
+Without goinfre, on a Mac or your own PC, everything goes to `storage/` in this folder.
+`STORAGE_DIR=/some/folder` chooses another place, and `DATA=~/42-files` is one more place to look
 for 42's files.
 
 <details>
@@ -85,7 +87,7 @@ command = "serve --port {port}"
 
 ## Can you trust it?
 
-Fifteen fake projects are each broken in one way, and the right check has to catch each of them.
+Fourteen fake projects are each broken in one way, and the right check has to catch each of them.
 A correct one has to be ready with ten different seeds. If it still judges you wrongly,
 [tell us](https://github.com/jasuoh/RAG-tester/issues).
 

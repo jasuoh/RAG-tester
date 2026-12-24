@@ -71,7 +71,9 @@ dataset files and the moulinette are looked for by name at any depth:
 
 `data/` is often a link to goinfre, and a container cannot follow a link that
 leaves the mounted folder. `make run` therefore finds such links and mounts their
-targets read-only as well; a broken link is reported on the page. **(call)**
+targets read-only as well; a broken link is reported on the page. **(call)** Links
+that are part of the repository, or lead to the home folder or a hidden folder, are
+not followed: somebody else's project must not choose what it can read.
 
 Without the corpus, vLLM v0.10.1 is downloaded from GitHub so planted, open-data,
 fuzz and edge checks still run. Checks needing the public datasets are then
@@ -164,8 +166,9 @@ The tester runs on 42 PCs, where the home folder is small. The owner asked for a
 Makefile that uses goinfre; the details are proposals. Everything large goes to
 goinfre, the machine's big local disk.
 
-- Location: `STORAGE_DIR` if set, else `/goinfre/$USER`, else `~/goinfre`, else a
-  local cache folder with a warning. Paths differ between campuses.
+- Location: `STORAGE_DIR` if set, else `/goinfre/$USER`, else `~/goinfre`, each with a
+  folder `ragvex-storage` of our own, because `make clean` deletes in there. Without
+  goinfre, as on a Mac, it is `storage/` in the repo folder (git-ignored).
 - The package cache, model cache, temporary clones and database are folders in
   there, not Docker volumes. Package cache and clones share one disk, so `uv` can
   link packages instead of copying them.
@@ -177,6 +180,7 @@ goinfre, the machine's big local disk.
 - With rootless Docker, files a container writes can belong to a user id the
   student cannot delete directly, so `clean` and `fclean` delete them through a
   container.
+- If the storage disappears during a run, the page says so and `make run` repairs it.
 - goinfre belongs to one machine and may be wiped. Finished reports are therefore
   also written as small JSON files to `reports/` in the repo folder (git-ignored)
   and loaded again on start. Models and packages simply download again.

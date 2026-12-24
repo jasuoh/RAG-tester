@@ -26,8 +26,10 @@ if [ "${DATA:-}" = "${STORAGE_DIR:-}/empty" ]; then
 fi
 project=${wanted_project:-${PROJECT:-}}
 data=${wanted_data:-${DATA:-}}
+# Everything goes into a folder of our own, because "make clean" deletes in there.
+OWN=ragvex-storage
 if [ -z "$wanted_storage" ] && [ -n "$STORAGE_CHOSEN" ]; then
-    wanted_storage=${STORAGE_DIR:-}
+    wanted_storage=${STORAGE_DIR%/"$OWN"}
 fi
 
 # Prints an absolute path. Not every shell expands ~ after "PROJECT=".
@@ -39,7 +41,7 @@ absolute() {
     esac
     case $path in
         /*) ;;
-        *) path=$PWD/$path ;;
+        *) path=$PWD/${path#./} ;;
     esac
     [ ! -d "$path" ] || path=$(cd "$path" && pwd -P)
     printf '%s' "$path"
@@ -75,13 +77,13 @@ done
 chosen=
 if [ -n "$wanted_storage" ]; then
     storage=$(absolute "$wanted_storage")
+    storage=${storage%/}/$OWN
     chosen=1
 elif [ -n "$goinfre" ]; then
-    storage=$goinfre/ragvex
+    storage=$goinfre/$OWN
 else
-    storage=$HOME/.cache/ragvex
-    echo "goinfre was not found, so several GB go to $storage."
-    echo "Choose another folder with: make run STORAGE_DIR=/some/folder"
+    storage=$PWD/storage
+    echo "Everything large goes to $storage, up to 9 GB. make fclean deletes it."
 fi
 
 if [ -n "$goinfre" ]; then
@@ -135,10 +137,19 @@ quoted() {
     printf '"%s"' "${text//\$/\$\$}"
 }
 
+# Tells whether a folder is private: hidden, the home folder, or one above it.
+private() {
+    local folder=$1 home
+    home=$(realpath "$HOME")
+    case $home/ in "${folder%/}"/*) return 0 ;; esac
+    case $folder/ in "$home"/*/.*/* | "$home"/.*/*) return 0 ;; esac
+    return 1
+}
+
 volumes=
 targets=$'\n'
 mount_links() {
-    local folder=$1 inside=$2 link raw name target
+    local folder=$1 inside=$2 link raw name target source tracked
     while IFS= read -r -d '' link; do
         raw=$(readlink "$link")
         name=${link#"$folder"/}
@@ -157,12 +168,24 @@ mount_links() {
             / | /home | /root | /tmp | /student | /tester | /tester/* | /bin/* | /boot/* | /dev/* | /etc/* | /lib*/* | \
                 /opt/* | /proc/* | /run/* | /sbin/* | /sys/* | /usr | /usr/* | /var/*) continue ;;
         esac
+        source=$(realpath "$link")
+        tracked=$(git -c safe.directory='*' -C "$folder" ls-files -s -- "$name" 2>/dev/null || true)
+        if [ "$folder" = "$project" ] && [ -n "$tracked" ]; then
+            echo "$name points to $source, but it is part of the repository, so it is not followed."
+            echo "If you need it for 42's files, run: make run DATA=$source"
+            continue
+        fi
+        if private "$source"; then
+            echo "$name points to $source, which is private, so it is not followed."
+            continue
+        fi
         case $targets in
             *$'\n'"$target"$'\n'*) continue ;;
         esac
         targets+=$target$'\n'
+        echo "The tester can also read $source, because $name points to it."
         volumes+="      - type: bind
-        source: $(quoted "$(realpath "$link")")
+        source: $(quoted "$source")
         target: $(quoted "$target")
         read_only: true
 "

@@ -145,6 +145,8 @@ def restore(ctx: RunContext, done: Mapping[Section, list[CheckResult]]) -> None:
     if not ctx.ensure_corpus():
         raise ProjectError("The vLLM 0.10.1 corpus is gone. Add it, then continue.")
     installed = ctx.run("uv", "sync", timeout_s=INSTALL_LIMIT_S)
+    if ctx.cancel.is_set():
+        raise Cancelled
     if installed.returncode != 0:
         raise ProjectError(f"uv sync worked before, but not this time: {ended(installed)}")
     ctx.prepare_data()

@@ -49,7 +49,7 @@ def test_huge_output_keeps_both_ends(tmp_path: Path) -> None:
 def test_traceback_in_the_cut_part_is_still_noticed(tmp_path: Path) -> None:
     code = (
         "f = lambda: [print('x' * 999) for _ in range(1000)];"
-        "f(); print('Traceback (most recent call last):'); f()"
+        "f(); print('Traceback (most recent call last):'); f(); raise SystemExit(1)"
     )
     assert run(code, tmp_path).traceback
 
@@ -63,7 +63,6 @@ def test_invalid_utf8_is_replaced(tmp_path: Path) -> None:
     ("code", "traceback", "crashed"),
     [
         ("raise ValueError('x')", True, False),
-        ("import traceback\ntry: 1/0\nexcept Exception: traceback.print_exc()", True, False),
         ("print('Error: JSONDecodeError: line 1')", False, False),
         ("import os; os.kill(os.getpid(), 11)", False, True),
         ("import sys; sys.exit(139)", False, True),
@@ -106,3 +105,20 @@ def test_own_virtualenv_is_hidden(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 def test_progress_bars_and_colours_are_flattened(tmp_path: Path) -> None:
     result = run("print('1%\\r50%\\r100%\\n\\x1b[31mred\\x1b[0m\\r\\nend')", tmp_path)
     assert result.output == "100%\nred\nend\n"
+
+
+PRINTED = r'Traceback (most recent call last):\n  File "/usr/lib/python3/x.py", line 1'
+
+
+def test_traceback_quoted_from_the_corpus_is_no_crash(tmp_path: Path) -> None:
+    """vLLM's own docs show some, and a search may print them."""
+    assert not run(f"print('{PRINTED}')", tmp_path).traceback
+    assert run(f"print('{PRINTED}'); raise SystemExit(1)", tmp_path).traceback
+
+
+def test_own_traceback_counts_even_if_the_program_goes_on(tmp_path: Path) -> None:
+    (tmp_path / "own.py").write_text(
+        "import traceback\ntry:\n    1 / 0\nexcept ZeroDivisionError:\n    traceback.print_exc()\n"
+    )
+    result = run("import runpy; runpy.run_path('" + str(tmp_path / "own.py") + "')", tmp_path)
+    assert result.returncode == 0 and result.traceback

@@ -9,7 +9,7 @@ FROM astral/uv:0.11 AS uv
 
 FROM ubuntu:24.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates git make python3 \
+    && apt-get install -y --no-install-recommends build-essential ca-certificates git make python3 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=uv /uv /uvx /usr/local/bin/
 WORKDIR /tester/app

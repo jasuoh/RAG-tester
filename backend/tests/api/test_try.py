@@ -1,3 +1,4 @@
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -72,3 +73,10 @@ def test_bad_toml_is_reported_on_the_page(client: TestClient, settings: Settings
     (settings.project / "ragvex.toml").write_text("[bonus")
     view = client.get("/api/project").json()
     assert view["bonus"] is None and "ragvex.toml" in view["bonus_problem"]
+
+
+def test_deleted_storage_is_explained(client: TestClient, settings: Settings) -> None:
+    shutil.rmtree(settings.database.parent)
+    answer = client.get("/api/runs")
+    assert answer.status_code == 503
+    assert "make run" in answer.json()["detail"]

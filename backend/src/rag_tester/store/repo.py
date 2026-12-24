@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
@@ -31,6 +32,16 @@ class RunState(StrEnum):
 
 
 ACTIVE = (RunState.QUEUED, RunState.RUNNING)
+
+
+class StorageGone(Exception):
+    """The database file was deleted or replaced while it was in use."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "The storage of the tester was deleted, for example because goinfre was cleaned. "
+            "Run make run again. Finished rehearsals come back from reports/."
+        )
 
 
 class StateError(Exception):
@@ -79,7 +90,22 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _identity(path: Path) -> str | None:
+    """Read the name of this storage, or None if the database is gone.
+
+    File numbers would be simpler, but Docker on a Mac may change them.
+    """
+    try:
+        return path.with_suffix(".id").read_text() if path.exists() else None
+    except OSError:
+        return None
+
+
 def _connect(path: Path) -> Engine:
+    if _identity(path) is None:
+        path.with_suffix(".id").write_text(uuid4().hex)
+    path.touch()
+    opened = _identity(path)
     engine = create_engine(f"sqlite:///{path}", connect_args={"timeout": 30})
 
     @event.listens_for(engine, "connect")
@@ -91,6 +117,9 @@ def _connect(path: Path) -> Engine:
 
     @event.listens_for(engine, "begin")
     def begin(connection: Any) -> None:
+        # SQLite would go on with the deleted file and nobody would notice.
+        if _identity(path) != opened:
+            raise StorageGone
         # Taking the write lock at once avoids deadlocks between app and worker.
         connection.exec_driver_sql("BEGIN IMMEDIATE")
 

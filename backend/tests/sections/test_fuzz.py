@@ -8,6 +8,7 @@ from conftest import MakeContext, by_id
 from rag_tester.core.context import RunContext
 from rag_tester.core.models import Status
 from rag_tester.core.process import CommandResult
+from rag_tester.sections import edge
 from rag_tester.sections import fuzz as module
 from rag_tester.sections.edge import prepare_small
 from rag_tester.sections.fuzz import FuzzInput, finding_key, fuzz, fuzz_inputs, run_inputs
@@ -154,3 +155,8 @@ def test_a_broken_file_is_found_among_ten(
     monkeypatch.setattr(context, "cli", fake)
     found = module.failures(context, batch)
     assert [item for item, _ in found] == [batch[6]]
+
+
+def test_fuzzing_waits_as_long_as_the_edge_cases() -> None:
+    limits = {name: module.input_limit([name, "x"]) for name in ("search", "answer_dataset")}
+    assert limits == {"search": edge.SEARCH_LIMIT_S, "answer_dataset": edge.ANSWER_LIMIT_S}

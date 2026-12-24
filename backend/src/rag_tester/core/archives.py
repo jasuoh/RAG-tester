@@ -2,6 +2,7 @@
 
 import tarfile
 import zipfile
+import zlib
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
@@ -25,7 +26,14 @@ def unpack(archive: Path, target: Path) -> None:
             _unpack_zip(archive, target)
         else:
             _unpack_tar(archive, target)
-    except (zipfile.BadZipFile, tarfile.TarError, EOFError, RuntimeError, ValueError) as error:
+    except (
+        zipfile.BadZipFile,
+        zlib.error,
+        tarfile.TarError,
+        EOFError,
+        RuntimeError,
+        ValueError,
+    ) as error:
         raise ArchiveError(f"The archive cannot be opened: {error}") from error
 
 

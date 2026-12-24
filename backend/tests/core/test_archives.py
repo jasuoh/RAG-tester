@@ -76,3 +76,12 @@ def test_not_an_archive(tmp_path: Path) -> None:
     (tmp_path / "a.zip").write_bytes(b"hello")
     with pytest.raises(ArchiveError, match="cannot be opened"):
         unpack(tmp_path / "a.zip", tmp_path / "a")
+
+
+def test_damaged_zip(tmp_path: Path) -> None:
+    file = make_zip(tmp_path / "a.zip", {"x.md": bytes(range(256)) * 50})
+    data = bytearray(file.read_bytes())
+    data[60:90] = b"\xff" * 30
+    file.write_bytes(data)
+    with pytest.raises(ArchiveError):
+        unpack(file, tmp_path / "a")

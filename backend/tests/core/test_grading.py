@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import pytest
@@ -131,3 +132,10 @@ def test_open_questions_may_be_answered_in_other_words() -> None:
     assert "expected words" in grade.reason
     strict = grade_answer(answer, SOURCES, "oxides of silicon", None, None)
     assert strict.correct is False
+
+
+def test_a_stuck_model_is_graded_quickly() -> None:
+    started = time.monotonic()
+    for answer in ("a" * 20_000, "a/" * 10_000, "aB" * 10_000, "a." * 10_000, "a_" * 10_000):
+        grade_answer(answer, SOURCES, "4817", None, None)
+    assert time.monotonic() - started < 3

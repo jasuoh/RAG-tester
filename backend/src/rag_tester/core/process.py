@@ -59,7 +59,8 @@ def ended(ran: CommandResult) -> str:
 class _Output:
     """Collects output in bounded memory, keeping its start and end."""
 
-    def __init__(self) -> None:
+    def __init__(self, cwd: Path) -> None:
+        self._frame = f'File "{cwd}'
         self._decoder = codecs.getincrementaldecoder("utf-8")("replace")
         self._head = ""
         self._tail = ""
@@ -67,11 +68,13 @@ class _Output:
         self._recent = ""
         self._half = (OUTPUT_LIMIT - len(CUT)) // 2
         self.traceback = False
+        self.own_frame = False
 
     def add(self, data: bytes, final: bool = False) -> str:
         text = self._decoder.decode(data, final)
-        self._recent = (self._recent + text)[-(len(TRACEBACK) + len(text)) :]
+        self._recent = (self._recent + text)[-(max(len(TRACEBACK), len(self._frame)) + len(text)) :]
         self.traceback = self.traceback or TRACEBACK in self._recent
+        self.own_frame = self.own_frame or self._frame in self._recent
         room = self._half - len(self._head)
         self._head += text[:room]
         self._tail += text[room:]
@@ -93,6 +96,8 @@ def student_env(cache_dir: Path) -> dict[str, str]:
         "UV_PYTHON_INSTALL_DIR": str(cache_dir / "python"),
         "HF_HOME": str(cache_dir / "huggingface"),
         "PYTHONUNBUFFERED": "1",
+        # Otherwise tables are cut to 80 columns and hide the paths.
+        "COLUMNS": "1000",
     }
     return env
 
@@ -112,7 +117,7 @@ def run_command(
 ) -> CommandResult:
     """Run a command to its end, its time limit or a cancel, and kill what it started."""
     started = time.monotonic()
-    output = _Output()
+    output = _Output(cwd)
     timed_out = cancelled = False
     try:
         process = subprocess.Popen(
@@ -160,6 +165,9 @@ def run_command(
             process.wait()
     output.add(b"", final=True)
     stopped = timed_out or cancelled
+    # vLLM's docs contain tracebacks too, and a search may print them. An unhandled
+    # error never ends with 0, and one the project prints itself names its files.
+    traceback = output.traceback and (process.returncode != 0 or output.own_frame)
     return CommandResult(
         argv=list(argv),
         returncode=None if stopped else process.returncode,
@@ -167,5 +175,5 @@ def run_command(
         duration_s=(exited_at or time.monotonic()) - started,
         timed_out=timed_out,
         cancelled=cancelled,
-        traceback=output.traceback,
+        traceback=traceback,
     )

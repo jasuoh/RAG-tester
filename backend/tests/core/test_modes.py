@@ -192,3 +192,21 @@ def test_default_times_keep_the_promise() -> None:
 
 def test_unknown_folder(tmp_path: Path) -> None:
     assert not is_disk_full(FileNotFoundError(errno.ENOENT, "x", str(tmp_path)))
+
+
+def test_cancel_while_continuing_is_not_a_problem(
+    installed: MakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    context = installed()
+    done = {S.SETUP: [context.result("setup.project", "A", Status.PASS)]}
+    done[S.SETUP][0].details["commit"] = context.ws.commit
+
+    def run(*argv: str, timeout_s: float, timed: bool = False) -> CommandResult:
+        context.cancel.set()
+        return CommandResult(
+            argv=list(argv), returncode=None, output="", duration_s=1, cancelled=True
+        )
+
+    monkeypatch.setattr(context, "run", run)
+    with pytest.raises(engine.Cancelled):
+        engine.restore(context, done)

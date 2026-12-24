@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).parents[1] / "prepare.sh"
+STORAGE = "ragvex-storage"
 Prepare = Callable[..., subprocess.CompletedProcess[str]]
 
 
@@ -76,28 +77,28 @@ def test_storage_order(prepare: Prepare, tmp_path: Path, home: Path, goinfre: Pa
     project = str(home / "rag")
     own = tmp_path / "own disk"
     assert prepare(PROJECT=project, STORAGE_DIR=str(own)).returncode == 0
-    assert saved(tmp_path)["STORAGE_DIR"] == str(own)
-    assert own.is_dir()
+    assert saved(tmp_path)["STORAGE_DIR"] == str(own / STORAGE)
+    assert [folder.name for folder in own.iterdir()] == [STORAGE]
 
     (tmp_path / "repo" / ".env").unlink()
     prepare(PROJECT=project)
-    assert saved(tmp_path)["STORAGE_DIR"] == str(goinfre / "ragvex")
+    assert saved(tmp_path)["STORAGE_DIR"] == str(goinfre / STORAGE)
 
     shutil.rmtree(goinfre)
     (home / "goinfre").mkdir()
     prepare(PROJECT=project)
-    assert saved(tmp_path)["STORAGE_DIR"] == str(home / "goinfre" / "ragvex")
+    assert saved(tmp_path)["STORAGE_DIR"] == str(home / "goinfre" / STORAGE)
 
     shutil.rmtree(home / "goinfre")
     result = prepare(PROJECT=project)
-    assert saved(tmp_path)["STORAGE_DIR"] == str(home / ".cache" / "ragvex")
-    assert "goinfre was not found" in result.stdout
+    assert saved(tmp_path)["STORAGE_DIR"] == str(tmp_path / "repo" / "storage")
+    assert "make fclean" in result.stdout
 
 
 def test_chosen_storage_is_remembered(prepare: Prepare, tmp_path: Path, home: Path) -> None:
     prepare(PROJECT=str(home / "rag"), STORAGE_DIR=str(tmp_path / "own"))
     prepare()
-    assert saved(tmp_path)["STORAGE_DIR"] == str(tmp_path / "own")
+    assert saved(tmp_path)["STORAGE_DIR"] == str(tmp_path / "own" / STORAGE)
 
 
 @pytest.mark.parametrize(("rootless", "uid"), [(True, "0"), (False, str(os.getuid()))])
@@ -154,6 +155,34 @@ def test_links_never_cover_the_containers_own_folders(
     result = prepare(PROJECT=str(home / "rag"))
     assert result.returncode == 0
     assert mounts(tmp_path) == {}
+
+
+def test_committed_links_are_not_followed(prepare: Prepare, tmp_path: Path, home: Path) -> None:
+    """Somebody else's repository must not decide which of your folders it can read."""
+    (home / "private").mkdir()
+    (home / "rag/notes").symlink_to("../private")
+    for command in (["init", "-q"], ["add", "-A"]):
+        subprocess.run(["git", *command], cwd=home / "rag", check=True)
+    result = prepare(PROJECT=str(home / "rag"))
+    assert mounts(tmp_path) == {}
+    assert "notes" in result.stdout and "DATA=" in result.stdout
+
+
+@pytest.mark.parametrize("target", ["", "..", ".ssh", "a/.hidden/b"])
+def test_private_folders_are_never_mounted(
+    prepare: Prepare, tmp_path: Path, home: Path, target: str
+) -> None:
+    (home / target).mkdir(parents=True, exist_ok=True)
+    (home / "rag/link").symlink_to(home / target)
+    result = prepare(PROJECT=str(home / "rag"))
+    assert mounts(tmp_path) == {}
+    assert "link" in result.stdout
+
+
+def test_every_extra_folder_is_named(prepare: Prepare, tmp_path: Path, home: Path) -> None:
+    (tmp_path / "data").mkdir()
+    (home / "rag/data").symlink_to(tmp_path / "data")
+    assert str(tmp_path / "data") in prepare(PROJECT=str(home / "rag")).stdout
 
 
 def test_old_links_are_forgotten(prepare: Prepare, tmp_path: Path, home: Path) -> None:
@@ -223,3 +252,27 @@ def test_docker_not_running(prepare: Prepare, home: Path) -> None:
     result = prepare(PROJECT=str(home / "rag"), docker_root="")
     assert result.returncode != 0
     assert "Docker is not running" in result.stdout
+
+
+def test_make_passes_only_the_saved_paths_to_compose(tmp_path: Path, home: Path) -> None:
+    """Compose prefers variables of the shell, and make exports what is written after it."""
+    repo = tmp_path / "repo"
+    (repo / "docker").mkdir(parents=True)
+    shutil.copy(SCRIPT, repo / "docker")
+    shutil.copy(SCRIPT.parents[1] / "Makefile", repo)
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    docker = tools / "docker"
+    docker.write_text(
+        '#!/bin/sh\n[ "$1" = info ] && { echo "/x|[]"; exit; }\n'
+        'env | grep -E "^(PROJECT|DATA|STORAGE_DIR|RUN_)" >> "$HOME/seen"\n'
+        'echo "$@" >> "$HOME/ran"\n'
+    )
+    docker.chmod(0o755)
+    env = {"PATH": f"{tools}:{os.environ['PATH']}", "HOME": str(home), "GOINFRE": str(tmp_path)}
+    command = ["make", "run", "PROJECT=../home/rag", "STORAGE_DIR=./storage"]
+    result = subprocess.run(command, cwd=repo, env=env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "up" in (home / "ran").read_text()
+    assert (home / "seen").read_text() == ""
+    assert saved(tmp_path)["STORAGE_DIR"] == str(repo / "storage" / STORAGE)

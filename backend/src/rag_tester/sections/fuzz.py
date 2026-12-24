@@ -6,7 +6,7 @@ import json
 import random
 import re
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any, Literal
 
@@ -16,10 +16,9 @@ from rag_tester.core.context import RunContext
 from rag_tester.core.models import CheckResult, Status
 from rag_tester.core.process import CommandResult, ended
 from rag_tester.core.seeds import rng_for
-from rag_tester.sections.edge import index_limit, prepare_small
+from rag_tester.sections.edge import ANSWER_LIMIT_S, SEARCH_LIMIT_S, index_limit, prepare_small
 
 BUDGET_S = 120
-INPUT_LIMIT_S = 30
 BATCH = 10
 SHOWN_FINDINGS = 10
 FOLDER = "docs"
@@ -207,6 +206,11 @@ def fuzz_inputs(rng: random.Random) -> Iterator[FuzzInput]:
 # --- Using it ----------------------------------------------------------------------
 
 
+def input_limit(argv: Sequence[str]) -> float:
+    """Return the same limit as for edge cases, since loading models takes time."""
+    return ANSWER_LIMIT_S if argv[0].startswith("answer") else SEARCH_LIMIT_S
+
+
 def run_inputs(ctx: RunContext, inputs: list[FuzzInput]) -> CommandResult:
     """Run one command with these inputs. Several are possible for corpus files."""
     with ctx.ws.index_copy():
@@ -215,7 +219,7 @@ def run_inputs(ctx: RunContext, inputs: list[FuzzInput]) -> CommandResult:
                 _write(ctx.ws.root / DATASET, item.content)
             elif item.kind == "corpus":
                 _write(ctx.ws.corpus / FOLDER / item.name, item.content)
-        limit = index_limit(ctx) if inputs[0].kind == "corpus" else INPUT_LIMIT_S
+        limit = index_limit(ctx) if inputs[0].kind == "corpus" else input_limit(inputs[0].argv)
         return ctx.cli(*inputs[0].argv, timeout_s=limit)
 
 
