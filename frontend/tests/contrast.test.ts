@@ -37,18 +37,18 @@ const inks = ["ink", "mute", "found-ink", "fact-ink", "bad-ink"];
 test.each(["dark", "light"])("text is readable on every %s surface", (theme) => {
   const t = tokens(theme);
   const weak: string[] = [];
-  for (const glow of ["base", "glow-1", "glow-2", "glow-3"]) {
+  for (const below of ["base", "metal-1", "metal-2", "metal-3", "metal-4", "metal-5"]) {
     for (const glass of ["glass-1", "glass-2"]) {
-      const panel = over(colour(t[glass]), colour(t[glow]));
+      const panel = over(colour(t[glass]), colour(t[below]));
       for (const [name, surface] of [
-        ["page", colour(t[glow])],
+        ["page", colour(t[below])],
         ["panel", panel],
         ["selected", over(colour(t.selected), panel)],
         ["code", over(colour(t.code), panel)],
       ] as const) {
         for (const ink of inks) {
           const value = contrast(colour(t[ink]), surface);
-          if (value < 4.5) weak.push(`${ink} on ${name} over ${glow}: ${value.toFixed(2)}`);
+          if (value < 4.5) weak.push(`${ink} on ${name} over ${below}: ${value.toFixed(2)}`);
         }
       }
     }

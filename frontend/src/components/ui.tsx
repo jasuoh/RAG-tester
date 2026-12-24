@@ -16,16 +16,14 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ quiet, className = "", ...rest }: ButtonProps) {
-  const look = quiet ? "bg-selected text-ink" : "silver-button";
+  const look = quiet ? "bg-selected text-ink" : "bg-button text-button-ink";
   return <button type="button" className={`rounded-full px-5 py-2.5 text-[15px] font-semibold disabled:opacity-50 ${look} ${className}`} {...rest} />;
 }
 
 export function Page({ note, actions, children }: { note?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <>
-      <div className="glow" />
-      <div className="mx-auto max-w-[1880px] px-3.5 pt-4 pb-10 md:px-8 md:pt-5">
-        <header className="relative z-10 flex flex-wrap items-center gap-x-3.5 gap-y-2 px-1 pb-4">
+    <div className="mx-auto max-w-[1880px] px-3.5 pt-4 pb-10 md:px-8 md:pt-5">
+        <header className="glass z-10 mb-6 flex flex-wrap items-center gap-x-3.5 gap-y-2 py-2 pr-2 pl-5">
           <Link href="/" className="text-[17px] font-semibold">
             Ragvex
           </Link>
@@ -36,8 +34,7 @@ export function Page({ note, actions, children }: { note?: string; actions?: Rea
           </div>
         </header>
         <main>{children}</main>
-      </div>
-    </>
+    </div>
   );
 }
 

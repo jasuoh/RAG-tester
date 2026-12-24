@@ -141,13 +141,13 @@ export function Report({ run }: { run: RunView }) {
     <Page
       note={`${MODE_NAMES[run.mode]}, ${clock(seconds)}${run.commit ? `, commit ${run.commit.slice(0, 7)}` : ""}, seed ${run.seed}`}
       actions={
-        <Link href="/" className="rounded-full silver-button px-5 py-2.5 text-[15px] font-semibold">
+        <Link href="/" className="rounded-full bg-button text-button-ink px-5 py-2.5 text-[15px] font-semibold">
           New rehearsal
         </Link>
       }
     >
-      <div className="grid gap-[18px] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div className="grid gap-[18px] lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="grid gap-6 lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <section className="glass flex items-center gap-6 px-6 py-6 md:px-9">
             <div className="mr-auto min-w-0">
               <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</h1>

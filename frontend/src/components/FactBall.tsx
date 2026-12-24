@@ -7,8 +7,6 @@ const FRAME_MS = 60;
 /** Smooth while somebody plays with it, slow and cheap otherwise. */
 const TOUCHED_FRAME_MS = 16;
 const REACH = 90;
-/** Light that a polished ball catches at its rim. */
-const RIM = ["#c4aef0", "#e6b4d2", "#a5dcd2", "#cfe0b8"];
 const GOLDEN = 2.39996;
 const COLOURS = { dot: "--dot", open: "--fact", found: "--found", missed: "--bad" };
 
@@ -70,8 +68,7 @@ export function FactBall({ facts, paused = false }: { facts: FactState[]; paused
           y += ((y - mouse.y) / away) * step;
         }
         context.globalAlpha = Math.min(1, (dot.fact ? 0.6 + 0.4 * near : 0.2 + 0.6 * near) + closeness * 0.5);
-        const rim = !dot.fact && Math.hypot(x - width / 2, y - height / 2) > size * 0.95;
-        context.fillStyle = rim ? RIM[Math.floor((Math.atan2(y - height / 2, x - width / 2) / Math.PI + 1) * 4) % 4]! : dot.colour;
+        context.fillStyle = dot.colour;
         context.beginPath();
         context.arc(x, y, grow * (dot.fact ? 4.2 : 0.7 + near * 0.9) * (1 + closeness * 0.7), 0, 7);
         context.fill();

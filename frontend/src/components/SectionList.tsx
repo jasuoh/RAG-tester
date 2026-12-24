@@ -10,14 +10,14 @@ export interface SectionItem {
   checks?: Check[];
 }
 
-const MARKS: Record<Status, string> = { pass: "bg-found/75", fail: "bg-bad", warn: "bg-fact", manual: "bg-fact", skipped: "bg-mute/40" };
+const MARKS: Record<Status, string> = { pass: "bg-accent/55", fail: "bg-bad", warn: "bg-fact", manual: "bg-fact", skipped: "bg-mute/40" };
 
 /** One small mark per check. The words next to them say the same. */
 function Marks({ checks }: { checks: Check[] }) {
   return (
-    <span aria-hidden className="col-span-2 col-start-2 mt-1.5 flex flex-wrap gap-[3px]">
+    <span aria-hidden className="col-span-2 col-start-2 mt-1.5 flex flex-wrap gap-1">
       {checks.map((check) => (
-        <span key={check.id} title={check.title} className={`h-[9px] w-[7px] rounded-[2.5px] ${MARKS[check.status]}`} />
+        <span key={check.id} title={check.title} className={`size-2 rounded-full ${MARKS[check.status]}`} />
       ))}
     </span>
   );

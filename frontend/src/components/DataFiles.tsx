@@ -41,7 +41,7 @@ export function DataFiles({ files }: { files: Record<string, boolean> }) {
             drag(event, false);
             send(event.dataTransfer.files);
           }}
-          className={`mt-3 block cursor-pointer rounded-2xl px-4 py-3.5 has-focus-visible:outline-2 has-focus-visible:outline-fact ${over ? "bg-selected" : "bg-code"}`}
+          className={`mt-3 block cursor-pointer rounded-2xl px-4 py-3.5 has-focus-visible:outline-2 has-focus-visible:outline-accent ${over ? "bg-selected" : "bg-code"}`}
         >
           <b className="block font-semibold">{upload.isPending ? "Adding files" : "Add files from 42"}</b>
           <span className="text-[14.5px] text-mute">Drop or choose the zip files as you got them. They stay on this PC.</span>

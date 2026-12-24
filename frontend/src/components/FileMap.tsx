@@ -43,7 +43,7 @@ export function FileMap({ fact }: { fact: FactView }) {
                   : `${places.length > 1 ? "Places" : "Place"} ${places.map((range) => range.place).join(", ")}`}
               </span>
             </div>
-            <div className="relative h-4 overflow-hidden rounded-full bg-code">
+            <div className="tube h-4">
               {length === undefined && <span className="absolute inset-x-3 text-[12px] leading-4 text-mute">This file does not exist</span>}
               {length !== undefined &&
                 places.map((range) => (

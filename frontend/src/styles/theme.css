@@ -1,75 +1,93 @@
 @import "tailwindcss";
-@import "@fontsource-variable/instrument-sans";
-@import "@fontsource/commit-mono";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 
-/* Black, white and silver. Green, amber and red always mean a result. Text colours are checked by tests/contrast.test.ts. */
+/* Midnight cyan and porcelain with cobalt. Green, amber and red always mean a result. Text colours are checked by tests/contrast.test.ts. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --base: #0a0a0a;
-  --glow-1: #2c2c2c;
-  --glow-2: #232323;
-  --glow-3: #2a2a2a;
-  --glass-1: rgb(255 255 255 / 0.1);
-  --glass-2: rgb(255 255 255 / 0.03);
-  --rim: rgb(255 255 255 / 0.5);
-  --rim-soft: rgb(255 255 255 / 0.09);
-  --shine: rgb(255 255 255 / 0.95);
-  --sheen: rgb(255 255 255 / 0.075);
-  --selected: rgb(255 255 255 / 0.08);
-  --code: rgb(0 0 0 / 0.42);
-  --ink: #f5f5f5;
-  --mute: #c6c6c6;
-  --found: #a4d19d;
-  --fact: #e6c07a;
-  --bad: #ec8f7d;
-  --found-ink: #b9dcb4;
-  --fact-ink: #ecca8c;
-  --bad-ink: #f9c9be;
-  --dot: #c9c9c9;
-  --mark: #111111;
-  --button: #f5f5f5;
-  --button-ink: #0a0a0a;
-  --silver: linear-gradient(170deg, #ffffff 20%, #b4b4b4 62%, #ececec 92%);
-  --chrome: linear-gradient(177deg, #ffffff 22%, #b0b0b0 46%, #5e5e5e 56%, #e8e8e8 58%, #a0a0a0 84%);
-  --silver-button: linear-gradient(180deg, #9d9d9d, #ffffff 9%, #f0f0f0 80%, #a9a9a9 89%, #fafafa 91%, #d6d6d6);
-  --shadow: rgb(0 0 0 / 0.45);
+  --base: #050b14;
+  --metal-1: #050b14;
+  --metal-2: #0b1b2e;
+  --metal-3: #1d4a66;
+  --metal-4: #102a43;
+  --metal-5: #071220;
+  --glass-1: rgb(10 22 36 / 0.72);
+  --glass-2: rgb(10 22 36 / 0.64);
+  --blur: 14px;
+  --edge: rgb(148 210 235 / 0.24);
+  --shimmer: rgb(220 245 255 / 0.55);
+  --selected: rgb(148 210 235 / 0.12);
+  --code: rgb(0 0 0 / 0.34);
+  --track: rgb(148 210 235 / 0.15);
+  --fill-1: rgb(125 211 252 / 0.72);
+  --fill-2: rgb(56 189 248 / 0.4);
+  --fill-shine: rgb(255 255 255 / 0.55);
+  --fill-edge: rgb(165 230 255 / 0.4);
+  --ink: #eef6fb;
+  --mute: #a9bccb;
+  --accent: #38bdf8;
+  --found: #22c55e;
+  --fact: #f59e0b;
+  --bad: #ef4444;
+  --found-ink: #86efac;
+  --fact-ink: #fcd34d;
+  --bad-ink: #fda4a4;
+  --dot: #a9bccb;
+  --mark: #04101c;
+  --button: #38bdf8;
+  --button-ink: #04101c;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2304101c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.4 4.8 9 10 3.4'/%3E%3C/svg%3E");
+  --chrome: linear-gradient(177deg, #ffffff 24%, #a9d3e8 47%, #4d7f9b 56%, #f2fbff 58%, #9ccbe2 86%);
+  --light-1: #38bdf8;
+  --light-2: #a5e6ff;
+  --light-3: #c4d4ff;
+  --shadow: rgb(0 0 0 / 0.35);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --base: #dcdcdc;
-  --glow-1: #fbfbfb;
-  --glow-2: #c9c9c9;
-  --glow-3: #f0f0f0;
-  --glass-1: rgb(255 255 255 / 0.72);
-  --glass-2: rgb(255 255 255 / 0.4);
-  --rim: rgb(255 255 255 / 1);
-  --rim-soft: rgb(255 255 255 / 0.55);
-  --shine: rgb(70 70 70 / 0.8);
-  --sheen: rgb(255 255 255 / 0.55);
-  --selected: rgb(0 0 0 / 0.07);
-  --code: rgb(0 0 0 / 0.07);
-  --ink: #141414;
-  --mute: #404040;
-  --found: #37734a;
-  --fact: #b57f14;
-  --bad: #ad3f2b;
-  --found-ink: #1d4f2f;
-  --fact-ink: #5e3f05;
-  --bad-ink: #7d2516;
-  --dot: #6f6f6f;
+  --base: #e6eef8;
+  --metal-1: #cbdaee;
+  --metal-2: #e6eef8;
+  --metal-3: #ffffff;
+  --metal-4: #dce7f5;
+  --metal-5: #c0d2eb;
+  --glass-1: rgb(255 255 255 / 0.78);
+  --glass-2: rgb(255 255 255 / 0.7);
+  --blur: 12px;
+  --edge: rgb(29 78 216 / 0.18);
+  --shimmer: rgb(29 78 216 / 0.45);
+  --selected: rgb(29 78 216 / 0.08);
+  --code: rgb(15 23 42 / 0.05);
+  --track: rgb(15 23 42 / 0.09);
+  --fill-1: rgb(96 140 245 / 0.78);
+  --fill-2: rgb(29 78 216 / 0.72);
+  --fill-shine: rgb(255 255 255 / 0.6);
+  --fill-edge: rgb(29 78 216 / 0.4);
+  --ink: #0f172a;
+  --mute: #475569;
+  --accent: #1d4ed8;
+  --found: #15803d;
+  --fact: #b45309;
+  --bad: #b91c1c;
+  --found-ink: #166534;
+  --fact-ink: #8a3d0b;
+  --bad-ink: #991b1b;
+  --dot: #64748b;
   --mark: #ffffff;
-  --button: #141414;
+  --button: #1d4ed8;
   --button-ink: #ffffff;
-  --silver: linear-gradient(170deg, #0a0a0a 20%, #5c5c5c 62%, #1f1f1f 92%);
-  --chrome: linear-gradient(177deg, #0a0a0a 22%, #3a3a3a 46%, #6e6e6e 56%, #0a0a0a 58%, #444444 84%);
-  --silver-button: linear-gradient(180deg, #6a6a6a, #161616 9%, #1c1c1c 80%, #5a5a5a 89%, #0c0c0c 91%, #262626);
-  --shadow: rgb(0 0 0 / 0.14);
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 6.4 4.8 9 10 3.4'/%3E%3C/svg%3E");
+  --chrome: linear-gradient(177deg, #0f172a 24%, #33508f 47%, #7f9ad0 56%, #13224a 58%, #2c4f9e 86%);
+  --light-1: #1d4ed8;
+  --light-2: #7da2ff;
+  --light-3: #8fb6ff;
+  --shadow: rgb(15 40 90 / 0.1);
 }
 
 @theme inline {
-  --font-sans: "Instrument Sans Variable", sans-serif;
-  --font-mono: "Commit Mono", monospace;
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
   --color-ink: var(--ink);
   --color-mute: var(--mute);
   --color-found: var(--found);
@@ -81,21 +99,18 @@
   --color-mark: var(--mark);
   --color-selected: var(--selected);
   --color-code: var(--code);
+  --color-accent: var(--accent);
   --color-button: var(--button);
   --color-button-ink: var(--button-ink);
 }
 
-/* A utility, so that has-checked: works with it. */
-@utility silver-button {
-  background: var(--silver-button);
-  color: var(--button-ink);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.55),
-    inset 0 -2px 5px rgb(164 92 255 / 0.35),
-    inset 0 2px 5px rgb(47 224 192 / 0.25);
-}
-
 @layer base {
+  /* Commands are shown letter by letter, without joined signs. */
+  code,
+  pre,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
   html {
     background: var(--base);
     color: var(--ink);
@@ -104,6 +119,27 @@
   button:not(:disabled),
   label:has(input) {
     cursor: pointer;
+  }
+  /* Round and calm, with a white tick on the main colour. */
+  input[type="checkbox"] {
+    appearance: none;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    background: var(--track) center / 13px no-repeat;
+    box-shadow: inset 0 0 0 1.5px var(--edge);
+    transition: background-color 160ms;
+  }
+  input[type="checkbox"]:checked {
+    background-color: var(--button);
+    background-image: var(--tick);
+    box-shadow: none;
+  }
+  @media (forced-colors: active) {
+    input[type="checkbox"] {
+      appearance: auto;
+    }
   }
   a[class*="rounded-full"],
   button {
@@ -114,79 +150,107 @@
     scale: 0.98;
   }
   :focus-visible {
-    outline: 2px solid var(--fact);
+    outline: 2px solid var(--accent);
     outline-offset: 3px;
   }
 }
 
 @layer components {
-  .glow {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(closest-side, var(--glow-1), transparent) 84% -12% / max(900px, 62vw) max(760px, 80vh) no-repeat,
-      radial-gradient(closest-side, var(--glow-2), transparent) 48% 118% / max(820px, 56vw) max(620px, 70vh) no-repeat,
-      radial-gradient(closest-side, var(--glow-3), transparent) -10% 46% / max(760px, 50vw) max(820px, 100vh) no-repeat,
-      var(--base);
-  }
   .glass {
     position: relative;
     isolation: isolate;
-    border-radius: 26px;
+    border: 1px solid var(--edge);
+    border-radius: 22px;
     background: linear-gradient(160deg, var(--glass-1), var(--glass-2));
-    backdrop-filter: blur(20px) saturate(1.25);
-    box-shadow: 0 18px 44px var(--shadow);
+    backdrop-filter: blur(var(--blur));
+    box-shadow: 0 12px 32px var(--shadow);
   }
-  /* A metal edge that catches light at two corners and near the mouse. */
+  /* The edge catches a little light near the mouse, see pointer.ts. */
   .glass::before {
     content: "";
     position: absolute;
-    inset: 0;
+    inset: -1px;
+    z-index: -1;
     border-radius: inherit;
-    padding: 2px;
-    background:
-      radial-gradient(120px circle at var(--x, -999px) var(--y, -999px), var(--shine), transparent),
-      radial-gradient(400px circle at var(--x, -999px) var(--y, -999px), transparent 20%, rgb(164 92 255 / 0.9) 38%, rgb(255 120 200 / 0.6) 50%, rgb(47 224 192 / 0.8) 66%, rgb(157 255 87 / 0.4) 82%, transparent),
-      linear-gradient(150deg, var(--rim), var(--rim-soft) 16%, var(--rim) 24%, var(--rim-soft) 27%, var(--rim-soft) 70%, var(--rim) 78%, var(--rim-soft) 81%, var(--rim));
+    padding: 1px;
+    background: radial-gradient(180px circle at var(--x, -999px) var(--y, -999px), var(--shimmer), transparent);
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
     pointer-events: none;
   }
-  /* A soft light under the mouse, behind the text, see pointer.ts. */
-  .glass::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: 0;
+  /* A glass tube with coloured glass in it. The icon next to it says how it went. */
+  .tube {
+    position: relative;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--track);
+    box-shadow:
+      inset 0 0 0 1px var(--edge),
+      inset 0 2px 4px var(--shadow);
+  }
+  .tube-fill {
+    height: 100%;
+    min-width: 16px;
     border-radius: inherit;
-    background: radial-gradient(420px circle at var(--x, -999px) var(--y, -999px), var(--sheen), transparent);
-    pointer-events: none;
+    background: linear-gradient(var(--fill-1), var(--fill-2));
+    box-shadow:
+      inset 0 1px 0 var(--fill-shine),
+      inset 0 0 0 1px var(--fill-edge);
   }
-  .silver {
-    background: var(--silver);
-    background-clip: text;
-    color: transparent;
-    padding-bottom: 0.08em;
-  }
-  /* Only for one headline per page: hard bands and coloured light on the edges. */
+  /* Only for the one headline of a page, with coloured light on its edges. */
   .chrome {
     background: var(--chrome);
     background-clip: text;
     color: transparent;
     padding-bottom: 0.08em;
     font-weight: 700;
-    filter: url("#chrome") drop-shadow(0 3px 5px var(--shadow));
+    filter: url("#chrome");
+  }
+  #chrome :nth-child(1 of [lighting-color]) {
+    lighting-color: var(--light-1);
+  }
+  #chrome :nth-child(2 of [lighting-color]) {
+    lighting-color: var(--light-2);
+  }
+  #chrome :nth-child(3 of [lighting-color]) {
+    lighting-color: var(--light-3);
+  }
+  [data-theme="light"] .chrome {
+    filter: none;
   }
   @media (forced-colors: active) {
-    .chrome,
-    .silver {
+    .chrome {
       color: CanvasText;
     }
   }
   .solid {
     background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);
+  }
+  /* Grows out of the button that opened it. */
+  .menu {
+    transform-origin: top right;
+    transition:
+      opacity 160ms cubic-bezier(0.23, 1, 0.32, 1),
+      scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+    @starting-style {
+      opacity: 0;
+      scale: 0.96;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: opacity;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass {
+      background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);
+      backdrop-filter: none;
+    }
+  }
+  @media (prefers-contrast: more) {
+    .glass {
+      border-color: var(--mute);
+    }
   }
 }
 
@@ -194,9 +258,6 @@
   & .glass {
     backdrop-filter: none;
     box-shadow: none;
-  }
-  & .glow {
-    background: var(--base);
   }
   & .chrome {
     filter: none;

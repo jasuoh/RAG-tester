@@ -97,8 +97,8 @@ all are in the [design](docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-
 ---
 
 [MIT](LICENSE). An unofficial student project, not affiliated with 42. Under their own licenses:
-[Instrument Sans](https://github.com/Instrument/instrument-sans) and
-[Commit Mono](https://github.com/eigilnikolajsen/commit-mono) (OFL 1.1),
+[Inter](https://github.com/rsms/inter) and
+[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (OFL 1.1),
 [agent skills](.agents/skills/SOURCES.md) by Matt Pocock (MIT),
 [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/) (CC BY-SA 4.0) and
 [CoSQA](https://github.com/Jun-jie-Huang/CoCLR) (C-UDA).

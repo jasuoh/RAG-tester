@@ -139,14 +139,14 @@ export function Start() {
           <Problem>{project.error.message}</Problem>
         </div>
       )}
-      <div className="grid items-start gap-[18px] lg:grid-cols-[minmax(0,1fr)_340px] xl:min-h-[calc(100dvh-6.5rem)] xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_340px] xl:items-stretch">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:min-h-[calc(100dvh-8.2rem)] xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_340px] xl:items-stretch">
         <section className="glass flex flex-col justify-between gap-8 px-6 py-7 md:px-9">
           {view && <ProjectHead project={view} busy={current !== undefined} />}
           <div className="grid gap-2 rounded-[20px] bg-code p-1.5 sm:grid-cols-2" role="radiogroup" aria-label="How thorough?">
             {MODES.map((item) => (
               <label
                 key={item.mode}
-                className="rounded-[15px] px-[18px] py-4 has-checked:silver-button has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fact"
+                className="rounded-[15px] px-[18px] py-4 has-checked:bg-selected has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
               >
                 <input type="radio" name="mode" className="sr-only" checked={mode === item.mode} onChange={() => setMode(item.mode)} />
                 <b className="block text-xl font-semibold">{item.name}</b>
@@ -156,7 +156,7 @@ export function Start() {
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {current ? (
-              <Link href={`/runs/${current.id}`} className="rounded-full silver-button px-8 py-4 text-lg font-semibold">
+              <Link href={`/runs/${current.id}`} className="rounded-full bg-button text-button-ink px-8 py-4 text-lg font-semibold">
                 Watch the running rehearsal
               </Link>
             ) : (
@@ -191,7 +191,7 @@ export function Start() {
                     <input
                       type="checkbox"
                       aria-label={SECTION_NAMES[section]}
-                      className="mt-1 size-[17px] accent-button"
+                      className="mt-0.5"
                       disabled={!available}
                       checked={picked.includes(section)}
                       onChange={(event) => setLeft(event.target.checked ? left.filter((item) => item !== section) : [...left, section])}
@@ -207,7 +207,7 @@ export function Start() {
             )}
           </fieldset>
         </section>
-        <div className="flex flex-col gap-[18px] lg:col-start-1 xl:col-start-auto">
+        <div className="flex flex-col gap-6 lg:col-start-1 xl:col-start-auto">
         <Panel title="Your bonuses">
           <p className="mb-5 text-mute">
             {withBonus ? (
@@ -227,7 +227,7 @@ export function Start() {
         </Panel>
         {runs.data && <LastRun runs={runs.data} />}
         </div>
-        <div className="flex flex-col gap-[18px] lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
+        <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
           {view && (
             <>
               <Panel title="42 files">
@@ -262,7 +262,7 @@ export function Start() {
               </Link>
             )}
           </Panel>
-          <p className="px-2 text-[14.5px] text-mute">
+          <p className="glass px-5 py-3 text-[14.5px] text-mute">
             Open data comes from <Credit href="https://rajpurkar.github.io/SQuAD-explorer/">SQuAD 2.0</Credit> (CC BY-SA 4.0) and{" "}
             <Credit href="https://github.com/Jun-jie-Huang/CoCLR">CoSQA</Credit> (C-UDA), downloaded once.
           </p>

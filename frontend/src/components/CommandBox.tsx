@@ -54,7 +54,7 @@ export function CommandBox({ command: newest, output: arriving, live, tall }: Pr
         <div className="flex items-start gap-3 px-4 pt-3.5 pb-1">
           <code className="min-w-0 flex-1 pt-0.5 break-words">{shellCommand(command)}</code>
           {held && (
-            <button type="button" onClick={() => setHeld(undefined)} className="rounded-full silver-button px-3 py-1 font-sans font-semibold">
+            <button type="button" onClick={() => setHeld(undefined)} className="rounded-full bg-button text-button-ink px-3 py-1 font-sans font-semibold">
               Back to live
             </button>
           )}

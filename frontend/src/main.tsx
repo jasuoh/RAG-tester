@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Route, Switch } from "wouter";
+import { isActive, useRuns } from "./api/client";
+import { Metal } from "./components/Metal";
 import { Page, Problem } from "./components/ui";
 import { Compare } from "./pages/Compare";
 import { History } from "./pages/History";
@@ -16,9 +18,15 @@ followPointer();
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", applySettings);
 const queries = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
+function Backdrop() {
+  const runs = useRuns();
+  return <Metal still={runs.data?.some((run) => isActive(run.state)) ?? true} />;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
+      <Backdrop />
       <Switch>
         <Route path="/" component={Start} />
         <Route path="/history" component={History} />

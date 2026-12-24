@@ -5,13 +5,13 @@ import { StatusIcon } from "../components/StatusIcon";
 import { Page, Panel, Problem } from "../components/ui";
 import { day, MODE_NAMES, runName, runStatus } from "../words";
 
-const LINK = "rounded-full silver-button px-5 py-2.5 text-[15px] font-semibold";
+const LINK = "rounded-full bg-button text-button-ink px-5 py-2.5 text-[15px] font-semibold";
 
 function Row({ run, picked, onPick }: { run: RunSummary; picked: boolean; onPick: () => void }) {
   return (
     <li className="grid grid-cols-[34px_minmax(0,1fr)] items-center">
       {run.state === "finished" ? (
-        <input type="checkbox" aria-label={`Compare run ${run.id}`} checked={picked} onChange={onPick} className="size-[17px] accent-button" />
+        <input type="checkbox" aria-label={`Compare run ${run.id}`} checked={picked} onChange={onPick} />
       ) : (
         <span />
       )}

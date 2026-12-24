@@ -26,7 +26,7 @@ export function Settings() {
         </svg>
       </button>
       {open && (
-        <div className="glass solid absolute top-12 right-0 z-20 grid w-56 gap-1 p-4">
+        <div className="glass solid menu absolute top-12 right-0 z-20 grid w-56 gap-1 p-4">
           <fieldset className="grid gap-1">
             <legend className="mb-1 font-semibold">Colours</legend>
             {THEMES.map(([value, name]) => (
@@ -37,7 +37,7 @@ export function Settings() {
             ))}
           </fieldset>
           <label className="mt-2 flex items-center gap-2.5 py-1">
-            <input type="checkbox" aria-label="Effects" className="size-4 accent-button" checked={effects} onChange={(event) => saveSettings({ effects: event.target.checked })} />
+            <input type="checkbox" aria-label="Effects" checked={effects} onChange={(event) => saveSettings({ effects: event.target.checked })} />
             <span>Glass and movement</span>
           </label>
         </div>

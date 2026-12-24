@@ -74,7 +74,7 @@ export function Compare({ a, b }: { a: number; b: number }) {
     <Page note="What changed">
       {error && <Problem>{error.message}</Problem>}
       {data && (
-        <div className="grid items-start gap-[18px] lg:grid-cols-2">
+        <div className="grid items-start gap-6 lg:grid-cols-2">
           <RunCard name="Before" run={data.a} />
           <RunCard name="After" run={data.b} />
           <ChangeList title="Better" none="Nothing got better." changes={data.changes.better} />

@@ -88,7 +88,7 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
   200 questions passes up to 90 s, warns up to 180 s, then fails.
 - Quick takes about 10 minutes, Full under 35. Index the whole corpus at most
   twice per run.
-- Page: no blue, text contrast at least 4.5:1, works at 390 px, fonts served
+- Page: clean and calm, text contrast at least 4.5:1, works at 390 px, fonts served
   locally, no animation library.
 - Show the owner a screenshot of the real running tool after each visible step,
   never a mockup.

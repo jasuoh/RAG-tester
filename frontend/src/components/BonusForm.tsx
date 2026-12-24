@@ -58,7 +58,7 @@ function Field({ label, value, placeholder, onChange }: FieldProps) {
 function Switch({ label, text, on, onChange }: { label: string; text: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <label className="grid cursor-pointer grid-cols-[30px_1fr]">
-      <input type="checkbox" aria-label={label} checked={on} onChange={(event) => onChange(event.target.checked)} className="mt-1 size-[17px] accent-button" />
+      <input type="checkbox" aria-label={label} checked={on} onChange={(event) => onChange(event.target.checked)} className="mt-0.5" />
       <span className="font-medium">{label}</span>
       <span className="col-start-2 text-[14.5px] text-mute">{text}</span>
     </label>

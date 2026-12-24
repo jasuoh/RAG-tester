@@ -115,20 +115,21 @@ are estimates until measured on a campus PC.
 
 ## Look
 
-Chosen by the owner from several rounds of mockups: calm, rounded, a glass
-effect, no blue. After trying the finished tool the owner asked for black, white and
-silver and for more use of the space, so `2026-12-24-look-mockup.html` in this folder
-only shows the first idea.
+Chosen by the owner from several rounds of mockups and later of real screenshots: clean,
+calm, rounded, a glass effect and not too much of anything. `2026-12-24-look-mockup.html`
+in this folder only shows the first idea.
 
-- **Colors:** black, white and silver. Green, amber and red are used only for found or
-  passed, waiting or warning, and missed or failed, always with an icon or word.
-- **Chrome:** the one headline of a page has hard metal bands with violet, teal and green
-  light on its edges. Panel edges near the mouse and the rim of the ball shimmer the same
-  way. Numbers and text stay plain, so they are easy to read.
+- **Colors:** midnight cyan in the dark, porcelain with cobalt in the light, each with one
+  accent for the main button and for what is chosen. Green, amber and red are used only for
+  found or passed, waiting or warning, and missed or failed, always with an icon or word. A passed
+  check is only a fine green tick; what needs a look has a filled icon.
+- **Background:** soft liquid metal that flows slowly. It stands still during a rehearsal.
+- **Chrome:** only the one headline of a page looks like metal.
+- **Bars and checkboxes:** thick and round like glass tubes, in the accent color, with a small
+  line at the limit. The icon next to a bar says whether it passed.
 - **Dark and light:** both exist. The page follows the PC's setting and has a switch.
-- **Glass:** see-through panels with blur, bright thin edges and round corners over
-  a soft background light that does not move.
-- **Font:** Instrument Sans, with Commit Mono for commands. Both are served by the
+- **Glass:** panels with blur, a thin edge and round corners.
+- **Font:** Inter, with JetBrains Mono for commands. Both are served by the
   app itself, so the page loads nothing from other sites.
 - **Space:** pages use the whole width of a large screen, up to 1880 px. The start
   page shows the numbers of the last run, the live page fills the screen, and the
@@ -136,7 +137,7 @@ only shows the first idea.
   large, each with a mark at its limit. Every check is one small mark.
 - **Particles:** a slowly turning ball. Its 20 large dots are the planted facts and
   change color when found or missed. It is large only on the live page.
-- **Mouse:** the glass edges near the mouse shine, and it tilts and spins the ball,
+- **Mouse:** the glass edges near the mouse shine a little, and it tilts and spins the ball,
   whose dots step aside. All of it rests while speed is measured.
 - **Speed:** the page runs on the PC being timed. The ball stands still while index
   or search time is measured, when the tab is hidden, and when the system asks for

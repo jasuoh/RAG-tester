@@ -22,7 +22,7 @@ function Tally({ name, children }: { name: string; children: ReactNode }) {
   return (
     <div className="flex flex-col-reverse">
       <dt className="text-mute">{name}</dt>
-      <dd className="silver w-fit text-[34px] leading-tight font-semibold tracking-tight tabular-nums">{children}</dd>
+      <dd className="w-fit text-[34px] leading-tight font-semibold tracking-tight tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -76,7 +76,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
         </Button>
       }
     >
-      <div className="grid gap-[18px] lg:grid-cols-[320px_minmax(0,1fr)] xl:h-[calc(100dvh-6.5rem)] xl:min-h-[640px] xl:grid-cols-[320px_minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:h-[calc(100dvh-8.2rem)] xl:min-h-[640px] xl:grid-cols-[320px_minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="order-last lg:order-none lg:row-span-3 xl:row-span-1 xl:min-h-0 xl:overflow-y-auto">
           <SectionList items={items} selected={current} />
         </div>
@@ -104,11 +104,11 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
             <Tally name={has("warn") === 1 ? "warning" : "warnings"}>{has("warn")}</Tally>
             <Tally name={minutes > 0 ? `${minutes === 1 ? "minute" : "minutes"} left` : "left"}>{minutes > 0 ? minutes : "Nearly done"}</Tally>
           </dl>
-          <div role="progressbar" aria-label="Rehearsal" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100} className="h-2 shrink-0 overflow-hidden rounded-full bg-code">
-            <div className="h-full rounded-full bg-found" style={{ width: `${part * 100}%` }} />
+          <div role="progressbar" aria-label="Rehearsal" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100} className="tube h-4 shrink-0">
+            <div className="tube-fill" style={{ width: `${part * 100}%` }} />
           </div>
         </section>
-        <div className="flex min-h-0 flex-col gap-[18px]">
+        <div className="flex min-h-0 flex-col gap-6">
           <Panel title="Running now" className="flex min-h-0 flex-col xl:flex-[3]">
             <CommandBox command={live.command} output={live.output} live tall />
             {cancel.error && <Problem>{cancel.error.message}</Problem>}

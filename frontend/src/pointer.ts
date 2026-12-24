@@ -1,5 +1,5 @@
 /** As far as the light in theme.css goes. */
-const REACH = 420;
+const REACH = 180;
 
 /** Puts the light where the mouse is, so that the glass edges near it shine. */
 export function followPointer(): () => void {

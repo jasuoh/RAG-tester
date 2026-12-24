@@ -1,4 +1,4 @@
-import type { Check, Status } from "../api/client";
+import type { Check } from "../api/client";
 import { clock } from "../words";
 import type { FactState } from "./FactBall";
 import { StatusIcon } from "./StatusIcon";
@@ -13,7 +13,6 @@ interface Score {
   mark?: number;
 }
 
-const BARS: Partial<Record<Status, string>> = { pass: "bg-found", warn: "bg-fact", fail: "bg-bad" };
 const percent = (part: number) => `${(Math.min(1, Math.max(0, part)) * 100).toFixed(1)}%`;
 
 function recall(name: string, check: Check | undefined): Score | undefined {
@@ -59,14 +58,14 @@ export function Scores({ checks, onSelect, columns = "sm:grid-cols-2 lg:grid-col
       {scores(checks).map(({ check, name, value, limit, part, mark }) => (
         <li key={name}>
           <button type="button" onClick={() => onSelect(check)} className="flex h-full w-full flex-col rounded-2xl px-4 py-3 text-left hover:bg-selected">
-            <span className="flex justify-between gap-2 text-mute">
+            <span className="flex justify-between gap-1 text-[15px] tracking-tight text-mute">
               {name}
               <StatusIcon status={check.status} />
             </span>
-            <b className="silver mt-1 w-fit text-[32px] leading-tight font-semibold tracking-tight tabular-nums">{value}</b>
-            <span className="relative mt-3 mb-2 block h-2 w-full rounded-full bg-code" aria-hidden>
-              <span className={`absolute inset-y-0 left-0 rounded-full ${BARS[check.status] ?? "bg-mute"}`} style={{ width: percent(part) }} />
-              {mark !== undefined && <span className="absolute -inset-y-1 w-0.5 rounded-full bg-ink" style={{ left: percent(mark) }} />}
+            <b className="mt-1 w-fit text-[32px] leading-tight font-semibold tracking-tight tabular-nums">{value}</b>
+            <span className="tube mt-3 mb-2.5 block h-4 w-full" aria-hidden>
+              <span className="tube-fill block" style={{ width: percent(part) }} />
+              {mark !== undefined && <span className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: percent(mark) }} />}
             </span>
             <span className="text-[14.5px] text-mute">{limit}</span>
           </button>
