@@ -7,39 +7,13 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from rag_tester.core.bonus import BonusConfig
 from rag_tester.core.corpus import DataFiles, find_data, slice_files, small_files
 from rag_tester.core.models import CheckResult, Event, Mode, Section, Status
 from rag_tester.core.process import CommandResult, run_command, student_env
 from rag_tester.core.workspace import Workspace
 from rag_tester.planting.facts import Planting
 from rag_tester.planting.open_data import OpenData
-
-
-class SearchBonus(BaseModel):
-    search_args: str = ""
-
-
-class SwitchBonus(BaseModel):
-    enabled: bool = False
-
-
-class HttpBonus(BaseModel):
-    command: str = ""
-    search_path: str = "/search"
-    answer_path: str = "/answer"
-    query_field: str = "query"
-    k_field: str = "k"
-
-
-class BonusConfig(BaseModel):
-    """The student's own bonus commands, since the subject names none."""
-
-    index_args: str = ""
-    semantic: SearchBonus = Field(default_factory=SearchBonus)
-    hybrid: SearchBonus = Field(default_factory=SearchBonus)
-    incremental: SwitchBonus = Field(default_factory=SwitchBonus)
-    caching: SwitchBonus = Field(default_factory=SwitchBonus)
-    http: HttpBonus = Field(default_factory=HttpBonus)
 
 
 class RunConfig(BaseModel):
@@ -95,14 +69,18 @@ class RunContext:
         """Copy the project. Raises ProjectError if that is impossible."""
         self._ws = Workspace.create(self.config.project, self.config.work_dir)
 
-    def prepare_data(self) -> None:
-        """Put the corpus and datasets next to the project."""
+    def prepare_data(self, *names: str) -> None:
+        """Put the corpus and datasets next to the project, in all sizes or only some."""
         corpus = self.data.corpus
         if corpus is None:
             return
-        self.ws.add_data("full", corpus, self.data)
-        self.ws.add_data("slice", corpus, self.data, slice_files(corpus, self.config.seed))
-        self.ws.add_data("small", corpus, self.data, small_files(corpus, self.config.seed))
+        files = {
+            "full": None,
+            "slice": slice_files(corpus, self.config.seed),
+            "small": small_files(corpus, self.config.seed),
+        }
+        for name in names or files:
+            self.ws.add_data(name, corpus, self.data, files[name])
 
     def run(self, *argv: str, timeout_s: float, timed: bool = False) -> CommandResult:
         """Run any command in the project; `timed` asks the page to hold still."""

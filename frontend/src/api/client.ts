@@ -51,3 +51,16 @@ export const useStart = () => {
 
 export const useCancel = (id: number) =>
   useMutation({ mutationFn: () => call<null>(`/runs/${id}/cancel`, "POST") });
+
+export type Form = Schemas["StartTry"]["form"];
+
+export const useTry = (id: number | undefined) =>
+  useQuery({
+    queryKey: ["try", id],
+    queryFn: () => call<Schemas["TryView"]>(`/try/${id}`),
+    enabled: id !== undefined,
+    refetchInterval: ({ state }) => (state.data?.state === "finished" ? false : 1000),
+  });
+
+export const useStartTry = () =>
+  useMutation({ mutationFn: (body: Schemas["StartTry"]) => call<{ id: number }>("/try", "POST", body) });

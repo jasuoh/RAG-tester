@@ -8,7 +8,8 @@ import threading
 import time
 from pathlib import Path
 
-from rag_tester.core.engine import Cancelled, run_rehearsal
+from rag_tester.core.bonus import Tried
+from rag_tester.core.engine import Cancelled, run_rehearsal, run_trial
 from rag_tester.core.models import Event
 from rag_tester.store.repo import Repo
 
@@ -54,10 +55,10 @@ def _watch_for_cancel(
 
 
 def work_once(repo: Repo) -> bool:
-    """Run the queued rehearsal, if there is one."""
+    """Run the queued rehearsal or bonus command, if there is one."""
     run = repo.claim_next()
     if run is None:
-        return False
+        return _try_once(repo)
     cancel, stop = threading.Event(), threading.Event()
     watcher = threading.Thread(target=_watch_for_cancel, args=(repo, run.id, cancel, stop))
     watcher.start()
@@ -74,6 +75,19 @@ def work_once(repo: Repo) -> bool:
     finally:
         stop.set()
         watcher.join()
+    return True
+
+
+def _try_once(repo: Repo) -> bool:
+    trial = repo.claim_trial()
+    if trial is None:
+        return False
+    try:
+        result = run_trial(trial.config, trial.form)
+    except Exception as error:
+        log.exception("Trial %s stopped", trial.id)
+        result = Tried(ok=False, problem=f"The tester had a problem: {error}")
+    repo.finish_trial(trial.id, result)
     return True
 
 

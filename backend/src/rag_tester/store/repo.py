@@ -14,9 +14,10 @@ from pydantic import BaseModel
 from sqlalchemy import Engine, create_engine, delete, event, select, update
 from sqlalchemy.orm import Session
 
+from rag_tester.core.bonus import Form, Tried
 from rag_tester.core.context import RunConfig
 from rag_tester.core.models import CheckResult, Event, Section, Verdict
-from rag_tester.store.tables import CheckRow, EventRow, RunRow, SectionRow
+from rag_tester.store.tables import CheckRow, EventRow, RunRow, SectionRow, TrialRow
 
 STOPPED = "The tester was stopped before the end, for example by a logout."
 
@@ -53,6 +54,16 @@ class SectionState(BaseModel):
     state: str
     started_at: datetime
     finished_at: datetime | None
+
+
+class Trial(BaseModel):
+    """One bonus command tried from the start page."""
+
+    id: int
+    state: str
+    form: Form
+    config: RunConfig
+    result: Tried | None
 
 
 class StoredEvent(Event):
@@ -194,6 +205,12 @@ class Repo:
             for row in session.scalars(select(RunRow).where(RunRow.state == RunState.RUNNING)):
                 state = RunState.CANCELLED if row.cancel_requested else RunState.INTERRUPTED
                 self._close(session, row, state, None if row.cancel_requested else STOPPED)
+            stopped = Tried(ok=False, problem=STOPPED).model_dump()
+            session.execute(
+                update(TrialRow)
+                .where(TrialRow.state == RunState.RUNNING)
+                .values(state=RunState.FINISHED, result=stopped)
+            )
 
     def request_cancel(self, run_id: int) -> None:
         with self._session() as session:
@@ -288,3 +305,43 @@ class Repo:
             if result.section in done:
                 done[result.section].append(result)
         return done
+
+    def create_trial(self, config: RunConfig, form: Form) -> int:
+        """Queue a bonus command. Raises StateError while a rehearsal is queued or running."""
+        with self._session() as session:
+            self._require_idle(session)
+            values = config.model_dump(mode="json")
+            row = TrialRow(state=RunState.QUEUED, form=form, config=values)
+            session.add(row)
+            session.flush()
+            return row.id
+
+    def get_trial(self, trial_id: int) -> Trial:
+        with self._session() as session:
+            row = session.get(TrialRow, trial_id)
+            if row is None:
+                raise KeyError(trial_id)
+            return Trial.model_validate(row, from_attributes=True)
+
+    def claim_trial(self) -> Trial | None:
+        """Take the oldest queued trial."""
+        with self._session() as session:
+            row = session.scalar(
+                select(TrialRow)
+                .where(TrialRow.state == RunState.QUEUED)
+                .order_by(TrialRow.id)
+                .limit(1)
+            )
+            if row is None:
+                return None
+            row.state = RunState.RUNNING
+            session.flush()
+            return Trial.model_validate(row, from_attributes=True)
+
+    def finish_trial(self, trial_id: int, result: Tried) -> None:
+        with self._session() as session:
+            session.execute(
+                update(TrialRow)
+                .where(TrialRow.id == trial_id)
+                .values(state=RunState.FINISHED, result=result.model_dump())
+            )

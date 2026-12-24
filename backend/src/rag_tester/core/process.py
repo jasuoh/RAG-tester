@@ -97,7 +97,7 @@ def student_env(cache_dir: Path) -> dict[str, str]:
     return env
 
 
-def _kill_group(process: subprocess.Popen[bytes]) -> None:
+def kill_group(process: subprocess.Popen[bytes]) -> None:
     with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(process.pid, signal.SIGKILL)
 
@@ -156,7 +156,7 @@ def run_command(
                 except subprocess.TimeoutExpired:
                     timed_out = True
         finally:
-            _kill_group(process)
+            kill_group(process)
             process.wait()
     output.add(b"", final=True)
     stopped = timed_out or cancelled

@@ -128,6 +128,9 @@ export function Report({ run }: { run: RunView }) {
         {selected && (
           <section className="glass px-6 py-6 md:px-8">
             <h2 className="mb-2 text-2xl font-semibold tracking-tight">{SECTION_NAMES[selected]}</h2>
+            {selected === "bonus" && failures.length > 0 && (
+              <p className="mb-3 text-fact-ink">42 only grades bonuses if the whole mandatory part works. Fix the failures first.</p>
+            )}
             <CheckList key={selected} checks={run.checks.filter((check) => check.section === selected)} />
           </section>
         )}

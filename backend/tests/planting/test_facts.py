@@ -19,17 +19,7 @@ from rag_tester.planting.facts import (
     make_facts,
 )
 from rag_tester.planting.templates import CODE, DOCS, Template
-
-COMMON = re.findall(
-    r"\w+",
-    """
-    a after an and any are as at be before big by can class did do does each every exactly
-    for from get gets had has have how if in into is it its itself last long many may more
-    most much must no not of on once one only or out per so than that the them then there
-    these this to until up use used was we what when where which while who will with without
-    you your def int self none return init
-    """,
-)
+from wordstems import stems
 
 
 @pytest.fixture
@@ -114,11 +104,6 @@ def test_new_files_do_not_replace_real_ones(corpus: Path, planting: Planting) ->
     root = corpus.parent.parent
     assert not any((root / path).exists() for path in planting.files)
     assert all(path.startswith("data/raw/vllm-0.10.1/") for path in planting.files)
-
-
-def stems(text: str, name: str) -> set[str]:
-    words = re.findall(r"[a-z]+", re.sub(r"[_\d]", " ", text.replace(name, " ")).lower())
-    return {word[:5] for word in words if word not in COMMON}
 
 
 @pytest.mark.parametrize("template", [*DOCS, *CODE], ids=lambda t: t.question[:40])

@@ -90,6 +90,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try Bonus */
+        post: operations["try_bonus_api_try_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/try/{trial_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tried */
+        get: operations["tried_api_try__trial_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs/{run_id}/events": {
         parameters: {
             query?: never;
@@ -111,10 +145,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * BonusConfig
-         * @description The student's own bonus commands, since the subject names none.
-         */
+        /** BonusConfig */
         BonusConfig: {
             /**
              * Index Args
@@ -239,6 +270,10 @@ export interface components {
              * @description Average load per processor; above 1 the PC is busy.
              */
             load: number;
+            /** @description From rag-tester.toml. */
+            bonus?: components["schemas"]["BonusConfig"] | null;
+            /** Bonus Problem */
+            bonus_problem?: string | null;
         };
         /**
          * RunState
@@ -333,6 +368,15 @@ export interface components {
             sections?: components["schemas"]["Section"][] | null;
             bonus?: components["schemas"]["BonusConfig"];
         };
+        /** StartTry */
+        StartTry: {
+            bonus: components["schemas"]["BonusConfig"];
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "semantic" | "hybrid" | "http";
+        };
         /** Started */
         Started: {
             /** Id */
@@ -350,6 +394,34 @@ export interface components {
              * @default false
              */
             enabled: boolean;
+        };
+        /**
+         * Tried
+         * @description What one command did when tried from the start page.
+         */
+        Tried: {
+            /** Ok */
+            ok: boolean;
+            /**
+             * Command
+             * @default []
+             */
+            command: string[];
+            /**
+             * Output
+             * @default
+             */
+            output: string;
+            /**
+             * Problem
+             * @default
+             */
+            problem: string;
+        };
+        /** TryView */
+        TryView: {
+            state: components["schemas"]["RunState"];
+            result: components["schemas"]["Tried"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -531,6 +603,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_bonus_api_try_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartTry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tried_api_try__trial_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trial_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TryView"];
                 };
             };
             /** @description Validation Error */

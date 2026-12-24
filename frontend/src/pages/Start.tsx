@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { isActive, type Project, useProject, useRuns, useStart } from "../api/client";
+import { type Bonus, BonusForm, saveBonus, savedBonus } from "../components/BonusForm";
 import { StatusIcon } from "../components/StatusIcon";
 import { Button, Page, Panel, Problem } from "../components/ui";
 import { ago, count, STATE_NAMES, VERDICT_NAMES } from "../words";
@@ -83,9 +84,13 @@ export function Start() {
   const view = project.data;
   const lowDisk = view !== undefined && view.free_bytes < view.needed_bytes;
 
+  const [entered, setEntered] = useState<Bonus>();
+  const bonus = entered ?? view?.bonus ?? savedBonus();
+
   function begin() {
+    saveBonus(bonus);
     start.mutate(
-      { mode, seed: seed === "" ? undefined : Number(seed) },
+      { mode, seed: seed === "" ? undefined : Number(seed), bonus },
       { onSuccess: ({ id }) => navigate(`/runs/${id}`) },
     );
   }
@@ -110,6 +115,19 @@ export function Start() {
               ))}
             </div>
           </Panel>
+          {mode === "full" && (
+            <Panel title="Your bonuses">
+              <p className="mb-5 text-mute">
+                Leave out what you did not build. A <code className="font-mono text-[13px]">rag-tester.toml</code> in your project fills this in.
+              </p>
+              {view?.bonus_problem && (
+                <div className="mb-5">
+                  <Problem>{view.bonus_problem}</Problem>
+                </div>
+              )}
+              <BonusForm bonus={bonus} onChange={setEntered} />
+            </Panel>
+          )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-1">
             {current ? (
               <Link href={`/runs/${current.id}`} className="rounded-full bg-button px-7 py-3.5 font-semibold text-button-ink">

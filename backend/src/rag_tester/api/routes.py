@@ -11,7 +11,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from rag_tester.api.events import stream_events
-from rag_tester.core.context import BonusConfig, RunConfig
+from rag_tester.core.bonus import BonusConfig, BonusError, Form, Tried, load_bonus
+from rag_tester.core.context import RunConfig
 from rag_tester.core.corpus import DataFiles, find_data
 from rag_tester.core.engine import SECTIONS
 from rag_tester.core.models import CheckResult, Mode, Section, Verdict
@@ -33,6 +34,18 @@ class ProjectView(BaseModel):
     free_bytes: int
     needed_bytes: int
     load: float = Field(description="Average load per processor; above 1 the PC is busy.")
+    bonus: BonusConfig | None = Field(default=None, description="From rag-tester.toml.")
+    bonus_problem: str | None = None
+
+
+class StartTry(BaseModel):
+    bonus: BonusConfig
+    form: Form
+
+
+class TryView(BaseModel):
+    state: RunState
+    result: Tried | None
 
 
 class StartRun(BaseModel):
@@ -91,6 +104,24 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
                 status.HTTP_404_NOT_FOUND, "This rehearsal does not exist."
             ) from None
 
+    def config_for(
+        folder: str,
+        bonus: BonusConfig,
+        mode: Mode = Mode.FULL,
+        seed: int | None = None,
+        sections: list[Section] | None = None,
+    ) -> RunConfig:
+        return RunConfig(
+            project=settings.project,
+            data_roots=data_roots(),
+            work_dir=settings.storage / folder,
+            cache_dir=settings.storage / "cache",
+            seed=new_seed() if seed is None else seed,
+            mode=mode,
+            sections=sections or [section for section in Section if section in SECTIONS],
+            bonus=bonus,
+        )
+
     @router.get("/project")
     def project() -> ProjectView:
         found = find_data(data_roots())
@@ -101,6 +132,10 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             needed_bytes=settings.needed_bytes,
             load=os.getloadavg()[0] / (os.cpu_count() or 1),
         )
+        try:
+            view.bonus = load_bonus(settings.project)
+        except BonusError as error:
+            view.bonus_problem = str(error)
         try:
             info = describe_project(settings.project, scratch)
         except ProjectError as error:
@@ -119,16 +154,7 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
                 status.HTTP_507_INSUFFICIENT_STORAGE,
                 f"Only {free / 1e9:.1f} GB are free, but {needed / 1e9:.1f} GB are needed.",
             )
-        config = RunConfig(
-            project=settings.project,
-            data_roots=data_roots(),
-            work_dir=settings.storage / "work",
-            cache_dir=settings.storage / "cache",
-            seed=new_seed() if body.seed is None else body.seed,
-            mode=body.mode,
-            sections=body.sections or [section for section in Section if section in SECTIONS],
-            bonus=body.bonus,
-        )
+        config = config_for("work", body.bonus, body.mode, body.seed, body.sections)
         try:
             return Started(id=repo.create_run(config))
         except StateError as error:
@@ -163,6 +189,20 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             repo.requeue(run_id)
         except StateError as error:
             raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+
+    @router.post("/try", status_code=status.HTTP_202_ACCEPTED)
+    def try_bonus(body: StartTry) -> Started:
+        try:
+            return Started(id=repo.create_trial(config_for("try", body.bonus), body.form))
+        except StateError as error:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
+
+    @router.get("/try/{trial_id}")
+    def tried(trial_id: int) -> TryView:
+        try:
+            return TryView.model_validate(repo.get_trial(trial_id), from_attributes=True)
+        except KeyError:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "This command does not exist.") from None
 
     @router.get("/runs/{run_id}/events", response_class=StreamingResponse)
     def events(
