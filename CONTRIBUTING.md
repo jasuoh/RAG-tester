@@ -12,7 +12,7 @@ scripts/check.sh
 
 `scripts/check.sh` takes about a minute and must pass before every commit. After changing a
 check, also run `scripts/self_test.sh`. It takes a few minutes and rehearses with every
-broken fake project.
+broken fake project. GitHub runs both again on every pull request.
 
 - **New checks** start with a fake project that is broken in one way. The steps are in
   [.agents/skills/add-check](.agents/skills/add-check/SKILL.md).

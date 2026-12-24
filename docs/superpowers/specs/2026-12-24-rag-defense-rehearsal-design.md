@@ -497,16 +497,15 @@ place, but ranked too low (with its rank).
 Requested by the project owner; the details are proposals. Everything lives in
 `jasuoh/Ragvex`.
 
-**On hold:** the owner paused all workflows on 2026-12-24, because the account has
-no Actions budget and failed runs send emails. The same checks run locally.
+A failed run sends the owner an email, so workflows start only when they are useful, and
+everything can run locally first.
 
 | Workflow | When | What |
 |---|---|---|
-| Checks | every push and pull request | `ruff`, `mypy --strict`, `pytest`; frontend lint, types, tests and build; Docker image build |
-| Self-test | every push and pull request | Starts the Compose stack and runs the tester, through the page, on the correct fake project and on each broken variant; every variant must be caught |
-| Full rehearsal | weekly and by hand | Planted-fact, open-data, fuzz and edge-case sections on the real vLLM v0.10.1 source, fetched from GitHub, against a real project |
-| Release | version tag | Runs all checks, publishes the images to GitHub's container registry and a release with notes |
-| Security | pull requests and weekly | CodeQL and dependency updates through Dependabot |
+| Checks | pushes that change more than documents, and pull requests | `scripts/check.sh` and browser tests; `scripts/self_test.sh`, where every broken variant must be caught; `make run` on the correct fake project, rehearsed through the page |
+| Full rehearsal | by hand | A Full run on a public project and the real vLLM v0.10.1 source, without 42's files |
+| Release | version tag | All checks, then a release with the notes from the changelog. No image is published, because `make run` always builds its own |
+| Security | pull requests and weekly | CodeQL. Dependabot suggests updates once a month, in one pull request per group |
 
 - 42's datasets and moulinette are never committed to our repo or used in CI.
 - Workflows get read-only permissions, except the release job.

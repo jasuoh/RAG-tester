@@ -56,6 +56,7 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 - `frontend/src`: React page; `api` talks to the backend, `styles/theme.css` holds
   all colours
 - `frontend/e2e`: browser tests
+- `.github/workflows`: the same checks on GitHub, releases and security scans
 - `docker`: image, Compose file and `prepare.sh`, which picks storage and user
 - `scripts`: all checks at once, and the tester without Docker for development
 - `fixtures/student`: a correct fake project; `fixtures/variants.toml` breaks it in
@@ -73,8 +74,8 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
   only when the owner asks.
 - Commits carry only the owner's git identity: no co-author, session or tool
   lines, no model names.
-- No GitHub workflows for now: the account cannot run them and every failed run
-  sends the owner an email. Run the commands above locally instead.
+- Every failed GitHub run sends the owner an email, so run the commands above before
+  each push. Workflows get read-only permissions and pin actions to a commit id.
 - Write the failing test first, and watch it fail.
 - Never import student code; read its source with `ast` only. Never write to the
   student's folder.

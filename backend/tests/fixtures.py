@@ -43,6 +43,8 @@ def make_student(target: Path, variant: str | None = None) -> Path:
                 raise ValueError(f"{variant}: text to replace is not unique in {edit['file']}")
             file.write_text(text.replace(edit["old"], edit["new"]))
     git = ["git", "-c", "user.name=student", "-c", "user.email=student@example.com"]
+    # Newer versions of git would tidy up in the background while a test looks at the folder.
+    git += ["-c", "maintenance.auto=false"]
     for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "Submit project"]):
         subprocess.run([*git, *args], cwd=target, check=True)
     return target
