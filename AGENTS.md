@@ -68,9 +68,8 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 
 ## Rules
 
-- Users see the name Ragvex. The repository and the Python package keep the older name
-  `RAG-tester`.
-- Push only to `jasuoh/RAG-tester`. Work happens on `main`; open a pull request
+- Users see the name Ragvex. Only the Python package keeps the older name `rag_tester`.
+- Push only to `jasuoh/Ragvex`. Work happens on `main`; open a pull request
   only when the owner asks.
 - Commits carry only the owner's git identity: no co-author, session or tool
   lines, no model names.

@@ -15,7 +15,7 @@ questions can be tuned for. Twenty facts that did not exist a minute ago cannot.
 You need Docker, `make` and your project as a git repository.
 
 ```bash
-git clone https://github.com/jasuoh/RAG-tester.git && cd RAG-tester
+git clone https://github.com/jasuoh/Ragvex.git && cd Ragvex
 ```
 
 ```bash
@@ -89,7 +89,7 @@ command = "serve --port {port}"
 
 Fourteen fake projects are each broken in one way, and the right check has to catch each of them.
 A correct one has to be ready with ten different seeds. If it still judges you wrongly,
-[tell us](https://github.com/jasuoh/RAG-tester/issues).
+[tell us](https://github.com/jasuoh/Ragvex/issues).
 
 Want to change something? Start with [CONTRIBUTING](CONTRIBUTING.md). The reasons behind it
 all are in the [design](docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md).

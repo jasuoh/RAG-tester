@@ -470,7 +470,7 @@ place, but ranked too low (with its rank).
 ## Repository and CI/CD
 
 Requested by the project owner; the details are proposals. Everything lives in
-`jasuoh/RAG-tester`.
+`jasuoh/Ragvex`.
 
 **On hold:** the owner paused all workflows on 2026-12-24, because the account has
 no Actions budget and failed runs send emails. The same checks run locally.
@@ -495,7 +495,7 @@ no Actions budget and failed runs send emails. The same checks run locally.
 ## Working agreements and agent setup
 
 Decided by the project owner:
-- Push only to `jasuoh/RAG-tester`. Every other repository, including the RAG
+- Push only to `jasuoh/Ragvex`. Every other repository, including the RAG
   project under test, is read-only.
 - Commits carry only the owner's git identity: no co-author or tool lines.
 - The repo has an agent guide and uses skills such as Matt Pocock's.

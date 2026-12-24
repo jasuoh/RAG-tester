@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Push only to `jasuoh/RAG-tester`. Work happens directly on `main` (owner's decision). No pull requests unless the owner asks.
+- Push only to `jasuoh/Ragvex`. Work happens directly on `main` (owner's decision). No pull requests unless the owner asks.
 - No files in `.github/workflows/` until the owner asks for them again (no Actions budget, failed runs send emails). All checks run locally; Tasks 6, 7, 17 and 18 skip their workflow parts.
 - Commits carry only the owner's git identity: no co-author, session or tool lines, no model names.
 - Never import student code; read its source with `ast` only. Never write to the student's folder.
