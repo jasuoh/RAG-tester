@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Push only to `jasuoh/RAG-tester`, branch `claude/wonderful-fermat-s5qxzw`. No pull request unless the owner asks.
+- Push only to `jasuoh/RAG-tester`. Work happens directly on `main` (owner's decision). No pull requests unless the owner asks.
 - Commits carry only the owner's git identity: no co-author, session or tool lines, no model names.
 - Never import student code; read its source with `ast` only. Never write to the student's folder.
 - Never commit 42's datasets, corpus or moulinette. Fixtures are written by us.
