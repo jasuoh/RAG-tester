@@ -467,16 +467,18 @@ place, but ranked too low (with its rank).
 - Finally, run it on `jasuoh/42-RAG-against-the-machine` with the real data. The
   thresholds were checked there, see below.
 
-**Calibration, 2026-12-24.** Two Full runs with 42's data, seeds 619321 and 80440:
+**Calibration, 2026-12-24.** Three Full runs with 42's data, seeds 619321,
+80440 and 397554, the last with all bonuses:
 
 | Measured | Values | Decision |
 |---|---|---|
 | Recall@5 docs, code | 0.830, 0.576 | Equal to the moulinette to three decimals |
-| Planted, exact (seed 80440) | 19 of 19 | Bars stay |
-| Planted, reworded | 7 and 10 of 20 | 0.50 stays, it only warns |
-| Planted answers | 3 and 4 of 4 | Pass from 2 stays |
+| Planted, exact (seeds 80440, 397554) | 19 of 19, 20 of 20 | Bars stay |
+| Planted, reworded | 7, 10 and 13 of 20 | 0.50 stays, it only warns |
+| Planted answers | 3, 4 and 4 of 4 | Pass from 2 stays |
 | Graded answers | 12 read by hand | 0.70 and 0.40 stay. Another number than the reference is now wrong, and other words on open data are no longer |
-| Semantic half | not measured, the project was run without bonuses; MiniLM alone ranks all 16 pairs first or second | 0.50 stays |
+| Semantic half | 8 of 8, default search 0 | 0.50 stays |
+| Hybrid | 7 of 11 docs, 8 of 8 code | 0.80 stays: the default search of the same project finds all of them, and a bonus never changes the verdict |
 | Full | 24 and 30 min on 4 slow cores, 8 of them for a second index that is gone now | Under 35 |
 
 ## Repository and CI/CD
