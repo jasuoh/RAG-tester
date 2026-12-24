@@ -1,6 +1,6 @@
 # RAG defense rehearsal: design
 
-Status: complete, waiting for the owner's final approval. Will be built as one version.
+Status: approved by the owner on 2026-12-24. Will be built as one version.
 Items marked **(call)** were settled while writing and were not discussed.
 
 ## Intent
@@ -266,7 +266,9 @@ fields and models are fine, since the subject allows them.
 
 ### 4. Planted facts
 Each run plants 20 facts, 12 in Markdown and 8 in valid Python files, in random
-corpus folders.
+corpus folders that hold sources of the public questions, or else under `docs/`
+and `vllm/`. The subject lets a project index only the files it judges useful, so
+a fact in, say, a test folder would fail a correct project. **(call)**
 
 - Names are made of random syllables and checked to be absent from the corpus.
   Values are random too.
@@ -289,8 +291,8 @@ Run `index` again *without* cleaning, then `search_dataset`.
   0.80 docs / 0.50 code.
 - **Reworded level** (same facts, name kept, everything else paraphrased): below
   0.50 is a warning, as the subject sets no bar for it.
-- If the facts are missing, clean and index once more. If they then appear, the
-  cause is a stale index: a warning here, and a fail for the incremental bonus.
+- If the facts are missing, clean and index once more, on the small slice to save
+  time. If they then appear, the cause is a stale index: a warning here, and a fail for the incremental bonus.
 
 ### 5. Answers
 - `answer_dataset` on 4 planted questions whose fact was retrieved, using the
