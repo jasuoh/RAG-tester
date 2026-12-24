@@ -17,7 +17,7 @@ the spot and cannot be predicted, hardcoded or tuned for.
 - Give each failure a subject reference, the exact command and its output.
 
 **Non-goals**
-- Grading answer style. The student judges that by eye.
+- Failing a project over answer style. Answers get a grade as guidance.
 - Improving the project's recall, or explaining each missed question.
 - Shipping 42's datasets, corpus or moulinette. The student supplies them.
 
@@ -53,19 +53,30 @@ Chosen by the project owner: planted facts only. Real-code questions are not bui
 
 ## Use
 
-`make run PROJECT=~/rag DATA=~/rag-data`, then open `http://localhost:4242`. The
-Makefile is the only terminal step; it wraps Docker Compose and remembers both
-folders in `.env`. Both are mounted read-only:
+`make run PROJECT=~/rag`, then open `http://localhost:4242`. The
+Makefile is the only terminal step; it wraps Docker Compose and remembers the
+folder in `.env`. The project is mounted read-only.
 
-- the folder holding the student's project(s);
-- the subject attachments. The corpus (`vllm-0.10.1`), four public dataset files
-  and the moulinette are found by name at any depth, as layouts differ. **(call)**
+The tester does everything else itself inside the worker: installing, indexing,
+searching, answering and grading. Students only watch and read results in the
+page. Their own index and outputs are never used or touched.
+
+**Where 42's files come from.** The corpus (`vllm-0.10.1`), the four public
+dataset files and the moulinette are looked for by name at any depth:
+
+1. in the tested project's working folder, including git-ignored `data/`;
+2. in an optional second folder, `DATA=~/rag-data`;
+3. otherwise the page lists what is missing and lets the student upload it.
+
+Without the corpus, vLLM v0.10.1 is downloaded from GitHub so planted, open-data,
+fuzz and edge checks still run. Checks needing the public datasets are then
+skipped and the verdict is `INCOMPLETE`.
 
 | Page | What you do there |
 |---|---|
 | New rehearsal | Pick a project and sections, fill in bonus commands, optionally enter a seed, start |
 | Live run | Watch each check finish and read its output; cancel |
-| Report | Verdict, each failure's details, planted facts with the file map, answers to read and mark as fine or not |
+| Report | Verdict, each failure's details, planted facts with the file map, graded answers to read |
 | History | Past runs; compare two runs of one project |
 
 - Choosing some sections also runs what they need (e.g. an index).
@@ -74,8 +85,7 @@ folders in `.env`. Both are mounted read-only:
 
 ## Tech stack
 
-Docker, web-only and "a bit more advanced" are the owner's choices; the parts are
-proposals.
+The project runs in Docker with a web UI. Decided by the owner.
 
 | Service | Built with | Job |
 |---|---|---|
@@ -204,7 +214,17 @@ Run `index` again *without* cleaning, then `search_dataset`.
   project's own search results. Validate the output format.
 - Count answers containing the planted value. Fail at 0 of 4; warn at 1; pass
   from 2, given the subject's tolerance for the small model. **(call)**
-- Print the answers as a **manual** check: coherent, grounded, on point?
+- Also answer 4 public and 4 open-data questions, then grade all 12:
+
+| Part of the grade | How it is measured |
+|---|---|
+| Correct | Contains the planted value or open-data answer; for public questions, closeness in meaning to 42's reference answer, using a small local embedding model |
+| Grounded | Share of names, numbers and file paths in the answer that appear in the retrieved sources |
+| Readable | Not empty, repeating, cut off or containing leftover `<think>` text |
+
+- Each answer is shown as good, weak or bad with the reason, next to its sources
+  and the reference answer. No outside AI service or extra language model judges
+  it. The grade is guidance: only the 0-of-4 rule above can fail a project.
 
 ### 6. Edge cases
 Queries: empty, spaces only, nonsense, emoji, only digits, text that Fire parses
@@ -217,7 +237,36 @@ crash by signal, a timeout, sources returned for `k=0`, or an indexed chunk size
 that yields sources over 2000 characters. Missing folders are simulated by moving
 them aside in the clone.
 
-### 7. Bonuses
+### 7. Fuzzing
+Random hostile input, generated from the run's seed within a two-minute budget:
+
+- command values: random text, symbols, very long queries, odd numbers and paths;
+- datasets: valid JSON with random fields removed, retyped, duplicated or cut off;
+- corpus files: empty, binary, broken UTF-8, invalid Python, one huge line,
+  Windows line endings, unusual file names.
+
+A traceback, crash or hang fails, as in edge cases. The exact input is kept in the
+report so it can be repeated.
+
+### 8. Open data
+Human-written questions show quality beyond planted facts and 42's public set.
+Both sources were checked while designing:
+
+| Set | Used as | License |
+|---|---|---|
+| SQuAD 2.0 | 5 random Wikipedia articles out of 35 as Markdown, 50 questions; exact answer positions are included | CC BY-SA 4.0 |
+| CoSQA | 500 Python functions with real web search queries, grouped into `.py` files, 50 questions | C-UDA |
+
+- They are added to the corpus together with the planted files, after the public
+  questions were scored.
+- A hit is a top-5 result containing the answer (SQuAD) or at least half of the
+  function (CoSQA).
+- The result is a quality score, never a failure: the subject promises nothing
+  about this data, and other functions can also answer a CoSQA query.
+- Files are downloaded on first use from a pinned version, not stored in our repo.
+  The page credits both sets.
+
+### 9. Bonuses
 The subject names no bonus commands, so the student enters theirs on the New
 rehearsal page. An optional `rag-tester.toml` in the project's working folder
 prefills the form and need not be committed. Bonuses left empty are skipped and do
@@ -289,11 +338,11 @@ Requested by the project owner; the details are proposals. Everything lives in
 |---|---|---|
 | Checks | every push and pull request | `ruff`, `mypy --strict`, `pytest`; frontend lint, types, tests and build; Docker image build |
 | Self-test | every push and pull request | Starts the Compose stack and runs the tester, through the page, on the correct fake project and on each broken variant; every variant must be caught |
-| Full rehearsal | weekly and by hand | Planted-fact and edge-case sections on the real vLLM v0.10.1 source, fetched from GitHub, against a real project |
+| Full rehearsal | weekly and by hand | Planted-fact, open-data, fuzz and edge-case sections on the real vLLM v0.10.1 source, fetched from GitHub, against a real project |
 | Release | version tag | Runs all checks, publishes the images to GitHub's container registry and a release with notes |
 | Security | pull requests and weekly | CodeQL and dependency updates through Dependabot |
 
-- 42's datasets and moulinette are never committed, uploaded or used in CI.
+- 42's datasets and moulinette are never committed to our repo or used in CI.
 - Workflows get read-only permissions, except the release job.
 - Also: README with badges and a sample report, issue forms, a pull request
   template, a contributing guide, a changelog and a license.
