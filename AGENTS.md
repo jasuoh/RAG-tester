@@ -11,7 +11,7 @@ the machine". Read first:
 Run in `backend/`, all must pass before every commit:
 
 ```bash
-uv run pytest
+uv run pytest -n 4
 uv run ruff check && uv run ruff format --check
 uv run mypy src tests
 ```
@@ -20,6 +20,9 @@ uv run mypy src tests
 
 - `backend/src/rag_tester/core`: models, verdict, running student projects
 - `backend/tests`: mirrors the package
+- `fixtures/student`: a correct fake project; `fixtures/variants.toml` breaks it in
+  one way per entry and names the check that must notice
+- `fixtures/make_data.py`: writes the mini corpus and mini datasets
 - `docs/superpowers`: design, look and plan
 
 `core`, `sections` and `planting` never import from `store`, `worker` or `api`.

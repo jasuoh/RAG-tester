@@ -80,7 +80,7 @@ is missing, you can upload it on the page.
 
 - [x] Design, look and build plan
 - [x] Result types and verdict
-- [ ] Fake student projects that test the tester
+- [x] Fake student projects that test the tester
 - [ ] Running projects safely, database and API
 - [ ] Web page
 - [ ] Docker and goinfre storage
@@ -94,7 +94,7 @@ is missing, you can upload it on the page.
 You need [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cd backend && uv run pytest
+cd backend && uv run pytest -n 4
 ```
 
 - [Design](docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md):

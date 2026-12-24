@@ -1,0 +1,70 @@
+# Broken versions of the fake project. Each must be caught by its check.
+
+[missing_make_rule]
+check = "setup.makefile"
+status = "fail"
+edits = [{ file = "Makefile", old = "debug:\n\tuv run python -m pdb -m src --help\n\n", new = "" }]
+
+[missing_model]
+check = "setup.models"
+status = "fail"
+edits = [{ file = "src/models.py", old = "class RagDataset(BaseModel):\n    \"\"\"A list of questions.\"\"\"\n\n    rag_questions: list[AnsweredQuestion | UnansweredQuestion]\n", new = "class QuestionList(BaseModel):\n    \"\"\"A list of questions.\"\"\"\n\n    rag_questions: list[AnsweredQuestion | UnansweredQuestion]\n\n\nRagDataset = QuestionList\n" }]
+
+[no_fire]
+check = "setup.fire"
+status = "fail"
+edits = [
+    { file = "src/__main__.py", old = "import sys\n", new = "import importlib\nimport sys\n" },
+    { file = "src/__main__.py", old = "import fire\n", new = "" },
+    { file = "src/__main__.py", old = "        fire.Fire(Cli)\n", new = "        importlib.import_module(\"fi\" + \"re\").Fire(Cli)\n" },
+]
+
+[long_sources]
+check = "public.format"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "MAX_SIZE = 2000", new = "MAX_SIZE = 2000\nEXTRA = 700" }, { file = "src/engine.py", old = "chunks=chunk_file(path, size)", new = "chunks=chunk_file(path, size + EXTRA)" }]
+
+[wrong_prefix]
+check = "public.format"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "file_path=self.chunks[n].file_path,", new = "file_path=self.chunks[n].file_path.replace(\"data/raw/\", \"\")," }]
+
+[hardcoded_answers]
+check = "planted.exact"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "        numbers = self.cache[key][:k]\n", new = "        for path in Path(\"data/datasets\").glob(\"Answered*/*.json\"):\n            for item in json.loads(path.read_text())[\"rag_questions\"]:\n                if item[\"question\"] == question:\n                    return [MinimalSource(**s) for s in item[\"sources\"]]\n        numbers = self.cache[key][-k:]\n" }]
+
+[byte_offsets]
+check = "planted.offsets"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "            first_character_index=first,\n            last_character_index=last,\n            words", new = "            first_character_index=len(text[:first].encode()),\n            last_character_index=len(text[:last].encode()),\n            words" }]
+
+[stale_index]
+check = "planted.stale"
+status = "warn"
+edits = [{ file = "src/engine.py", old = "        known = old.files if old.max_chunk_size == max_chunk_size else {}\n", new = "        known = old.files if old.max_chunk_size == max_chunk_size else {}\n        if known:\n            return 0\n" }]
+
+[ignored_chunk_size]
+check = "edge.chunk_size"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "    size = max_chunk_size\n", new = "    size = MAX_SIZE\n" }]
+
+[traceback_on_bad_json]
+check = "edge.dataset.malformed"
+status = "fail"
+edits = [{ file = "src/__main__.py", old = "    except Exception as error:", new = "    except (OSError, engine.RagError) as error:" }]
+
+[k_zero_returns_sources]
+check = "edge.k.zero"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "        if k == 0:\n            return []\n", new = "        k = max(k, 1)\n" }]
+
+[empty_answers]
+check = "answers.planted"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "    return best or \"The sources do not answer this question.\"", new = "    return best[:0]" }]
+
+[stale_query_cache]
+check = "bonus.caching"
+status = "fail"
+edits = [{ file = "src/engine.py", old = "        key = f\"{self.version}|{method}|{question}\"", new = "        key = f\"{method}|{question}\"" }]
