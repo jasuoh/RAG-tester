@@ -1,4 +1,5 @@
 # Broken versions of the fake project. Each must be caught by its check.
+# `related` names checks that may fail too, for the same reason.
 
 [missing_make_rule]
 check = "setup.makefile"
@@ -22,16 +23,19 @@ edits = [
 [long_sources]
 check = "public.format"
 status = "fail"
+related = ["public.moulinette", "planted.exact", "planted.offsets", "edge.chunk_size", "answers.format", "bonus.*"]
 edits = [{ file = "src/engine.py", old = "MAX_SIZE = 2000", new = "MAX_SIZE = 2000\nEXTRA = 700" }, { file = "src/engine.py", old = "chunks=chunk_file(path, size)", new = "chunks=chunk_file(path, size + EXTRA)" }]
 
 [wrong_prefix]
 check = "public.format"
 status = "fail"
+related = ["public.recall_*", "public.moulinette", "planted.exact", "planted.offsets", "answers.*", "bonus.*"]
 edits = [{ file = "src/engine.py", old = "file_path=self.chunks[n].file_path,", new = "file_path=self.chunks[n].file_path.replace(\"data/raw/\", \"\")," }]
 
 [hardcoded_answers]
 check = "planted.exact"
 status = "fail"
+related = ["bonus.*"]
 edits = [{ file = "src/engine.py", old = "        numbers = self.cache[key][:k]\n", new = "        for path in Path(\"data/datasets\").glob(\"Answered*/*.json\"):\n            for item in json.loads(path.read_text())[\"rag_questions\"]:\n                if item[\"question\"] == question:\n                    return [MinimalSource(**s) for s in item[\"sources\"]]\n        numbers = self.cache[key][-k:]\n" }]
 
 [byte_offsets]
@@ -42,6 +46,7 @@ edits = [{ file = "src/engine.py", old = "            first_character_index=firs
 [stale_index]
 check = "planted.stale"
 status = "warn"
+related = ["bonus.incremental", "bonus.caching"]
 edits = [{ file = "src/engine.py", old = "        known = old.files if old.max_chunk_size == max_chunk_size else {}\n", new = "        known = old.files if old.max_chunk_size == max_chunk_size else {}\n        if known:\n            return 0\n" }]
 
 [ignored_chunk_size]
@@ -52,11 +57,13 @@ edits = [{ file = "src/engine.py", old = "    size = max_chunk_size\n", new = " 
 [traceback_on_bad_json]
 check = "edge.dataset.malformed"
 status = "fail"
+related = ["edge.*", "fuzz.*"]
 edits = [{ file = "src/__main__.py", old = "    except Exception as error:", new = "    except (OSError, engine.RagError) as error:" }]
 
 [k_zero_returns_sources]
 check = "edge.k.zero"
 status = "fail"
+related = ["bonus.http"]
 edits = [{ file = "src/engine.py", old = "        if k == 0:\n            return []\n", new = "        k = max(k, 1)\n" }]
 
 [empty_answers]

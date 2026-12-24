@@ -97,7 +97,8 @@ is missing, you can upload it on the page.
 - [x] Docker and goinfre storage
 - [x] The nine sections above
 - [x] Quick and Full modes, Continue, history, comparison and upload
-- [ ] Automatic checks on GitHub
+- [x] Self-test: every broken fake project is caught by its check
+- [ ] Automatic checks on GitHub (on hold)
 - [ ] Trial on real projects and first release
 
 ## Working on it
@@ -112,6 +113,7 @@ make test
 - [Design](docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md):
   what it does and why
 - [Build plan](docs/superpowers/plans/2026-12-24-rag-defense-rehearsal.md): the 20 steps
+- [Contributing](CONTRIBUTING.md): how to report or change something
 - [Agent guide](AGENTS.md): commands and rules for contributors and AI agents
 
 ## License

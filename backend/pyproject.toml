@@ -31,7 +31,8 @@ packages = ["src/rag_tester"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --import-mode=importlib"
+addopts = "-q --import-mode=importlib -m 'not self_test'"
+markers = ["self_test: whole rehearsals on every fake project, takes minutes"]
 pythonpath = ["tests"]
 
 [tool.ruff]

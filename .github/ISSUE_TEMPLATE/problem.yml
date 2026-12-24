@@ -1,0 +1,24 @@
+name: The tester does not work
+description: It does not start, stops, or the page shows an error
+labels: [bug]
+body:
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: What `make run` printed, or the message on the page
+      render: text
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [A PC at 42, My own Linux PC, macOS, Windows with WSL]
+    validations:
+      required: true

@@ -27,6 +27,11 @@ def expected_failure(variant: str) -> tuple[str, Status]:
     return entry["check"], Status(entry["status"])
 
 
+def related_checks(variant: str) -> list[str]:
+    """Checks that may fail for the same reason as the expected one, with * for any."""
+    return list(_variants()[variant].get("related", []))
+
+
 def make_student(target: Path, variant: str | None = None) -> Path:
     """Create a committed git repository of the fake project."""
     shutil.copytree(FIXTURES / "student", target, ignore=LOCAL_ONLY)

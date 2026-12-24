@@ -1,0 +1,34 @@
+name: Wrong result
+description: A check failed a project that is fine, or passed one that is broken
+labels: [check]
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach 42's datasets, corpus or moulinette, and no code of a project you do not own.
+  - type: input
+    id: check
+    attributes:
+      label: Which check?
+      description: Its title in the report, or its id from the JSON file in reports/
+      placeholder: --max_chunk_size really changes the chunks
+    validations:
+      required: true
+  - type: textarea
+    id: found
+    attributes:
+      label: What did the tester say?
+      description: Copy "Expected", "Found" and the command to repeat it
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is that wrong?
+      description: Name the part of the subject if you can
+    validations:
+      required: true
+  - type: input
+    id: run
+    attributes:
+      label: Mode and seed
+      placeholder: Full, seed 106259

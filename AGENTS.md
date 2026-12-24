@@ -30,6 +30,9 @@ It runs these side by side and prints only what failed:
   `src/api/schema.ts` matches the API (`npm run schema` updates it)
 - the headers and links of all skills
 
+After changing a check, also run `scripts/self_test.sh`: whole rehearsals on every broken
+fake project and ten seeds of the correct one, a few minutes.
+
 Browser tests start the tester on fake projects by themselves. Run them in
 `frontend/` after changing the page or the API:
 
