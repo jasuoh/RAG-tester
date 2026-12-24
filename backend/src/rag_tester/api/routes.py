@@ -6,13 +6,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import APIRouter, Header, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from rag_tester.api.events import stream_events
 from rag_tester.core.context import BonusConfig, RunConfig
 from rag_tester.core.corpus import DataFiles, find_data
+from rag_tester.core.engine import SECTIONS
 from rag_tester.core.models import CheckResult, Mode, Section, Verdict
 from rag_tester.core.seeds import new_seed
 from rag_tester.core.workspace import ProjectError, describe_project
@@ -125,7 +126,7 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             cache_dir=settings.storage / "cache",
             seed=new_seed() if body.seed is None else body.seed,
             mode=body.mode,
-            sections=body.sections or list(Section),
+            sections=body.sections or [section for section in Section if section in SECTIONS],
             bonus=body.bonus,
         )
         try:
@@ -164,10 +165,14 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
 
     @router.get("/runs/{run_id}/events", response_class=StreamingResponse)
-    def events(run_id: int, last_event_id: Annotated[int, Header(ge=0)] = 0) -> StreamingResponse:
+    def events(
+        run_id: int,
+        after: Annotated[int, Query(ge=0)] = 0,
+        last_event_id: Annotated[int, Header(ge=0)] = 0,
+    ) -> StreamingResponse:
         existing(run_id)
         return StreamingResponse(
-            stream_events(repo, run_id, last_event_id),
+            stream_events(repo, run_id, max(after, last_event_id)),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )

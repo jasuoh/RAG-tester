@@ -1,6 +1,7 @@
 """Runs the sections of a rehearsal in order."""
 
 import threading
+import time
 import traceback
 from collections.abc import Callable, Iterator, Mapping
 
@@ -35,12 +36,16 @@ def run_rehearsal(
         results.append(result)
         emit(Event(kind="check", payload=result.model_dump(mode="json")))
 
+    def announce(section: Section, state: str) -> None:
+        payload = {"section": section.value, "state": state, "at": time.time()}
+        emit(Event(kind="section", payload={**payload}))
+
     for section in Section:
         if section not in SECTIONS or section not in config.sections or section in done:
             continue
         if cancel.is_set():
             raise Cancelled
-        emit(Event(kind="section", payload={"section": section.value, "state": "running"}))
+        announce(section, "running")
         blocked = any(r.id in NEEDED_BY_ALL and r.status == Status.FAIL for r in results)
         if blocked:
             report(
@@ -60,7 +65,7 @@ def run_rehearsal(
                 report(result)
             if cancel.is_set():
                 raise Cancelled
-        emit(Event(kind="section", payload={"section": section.value, "state": "finished"}))
+        announce(section, "finished")
     return verdict(results)
 
 

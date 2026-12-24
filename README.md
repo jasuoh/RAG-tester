@@ -82,7 +82,7 @@ is missing, you can upload it on the page.
 - [x] Result types and verdict
 - [x] Fake student projects that test the tester
 - [x] Running projects safely, database and API
-- [ ] Web page
+- [x] Web page: start, live and report
 - [ ] Docker and goinfre storage
 - [ ] The nine sections above
 - [ ] Quick and Full modes, Continue, history

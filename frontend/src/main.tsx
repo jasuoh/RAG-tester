@@ -1,0 +1,29 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { Route, Switch } from "wouter";
+import { Page, Problem } from "./components/ui";
+import { Run } from "./pages/Run";
+import { Start } from "./pages/Start";
+import { applySettings } from "./settings";
+import "./styles/theme.css";
+
+applySettings();
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", applySettings);
+const queries = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queries}>
+      <Switch>
+        <Route path="/" component={Start} />
+        <Route path="/runs/:id">{({ id }) => <Run key={id} id={Number(id)} />}</Route>
+        <Route>
+          <Page title="RAG rehearsal">
+            <Problem>This page does not exist.</Problem>
+          </Page>
+        </Route>
+      </Switch>
+    </QueryClientProvider>
+  </StrictMode>,
+);

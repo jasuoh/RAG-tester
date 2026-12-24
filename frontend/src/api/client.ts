@@ -1,0 +1,53 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { components } from "./schema";
+
+type Schemas = components["schemas"];
+export type Project = Schemas["ProjectView"];
+export type RunSummary = Schemas["RunSummary"];
+export type RunView = Schemas["RunView"];
+export type StartRun = Schemas["StartRun"];
+export type Check = Schemas["CheckResult"];
+export type Section = Schemas["Section"];
+export type Status = Schemas["Status"];
+export type RunState = Schemas["RunState"];
+export type Verdict = Schemas["Verdict"];
+
+export const isActive = (state: RunState) => state === "queued" || state === "running";
+
+async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("The tester does not answer. Is make run still running?");
+  }
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = (data as { detail?: unknown } | null)?.detail;
+    throw new Error(typeof detail === "string" ? detail : `The tester answered with error ${response.status}.`);
+  }
+  return data as T;
+}
+
+export const useProject = () =>
+  useQuery({ queryKey: ["project"], queryFn: () => call<Project>("/project"), refetchInterval: 15_000 });
+
+export const useRuns = () => useQuery({ queryKey: ["runs"], queryFn: () => call<RunSummary[]>("/runs") });
+
+export const useRun = (id: number) =>
+  useQuery({ queryKey: ["run", id], queryFn: () => call<RunView>(`/runs/${id}`) });
+
+export const useStart = () => {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Partial<StartRun>) => call<{ id: number }>("/runs", "POST", body),
+    onSettled: () => queries.invalidateQueries(),
+  });
+};
+
+export const useCancel = (id: number) =>
+  useMutation({ mutationFn: () => call<null>(`/runs/${id}/cancel`, "POST") });

@@ -8,13 +8,28 @@ the machine". Read first:
 
 ## Commands
 
-Run in `backend/`, all must pass before every commit:
+Must pass before every commit (first time: `npm ci` in `frontend/`):
 
 ```bash
-uv run pytest -n 4
-uv run ruff check && uv run ruff format --check
-uv run mypy src tests
+scripts/check.sh
 ```
+
+It runs these side by side and prints only what failed:
+
+- in `backend/`: `uv run pytest -n 4`, `uv run ruff check`, `uv run ruff format
+  --check`, `uv run mypy src tests`
+- in `frontend/`: `npm run lint`, `npm run types`, `npm test`, and whether
+  `src/api/schema.ts` matches the API (`npm run schema` updates it)
+
+Browser tests start the tester on fake projects by themselves. Run them in
+`frontend/` after changing the page or the API:
+
+```bash
+npm run build && npm run e2e
+```
+
+`SHOTS=folder` saves screenshots, `THEME=light` uses the light look. To use the
+page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 
 ## Layout
 
@@ -24,6 +39,10 @@ uv run mypy src tests
 - `backend/src/rag_tester/worker`: runs queued rehearsals
 - `backend/src/rag_tester/api`: FastAPI app, live events, serves the page
 - `backend/tests`: mirrors the package
+- `frontend/src`: React page; `api` talks to the backend, `styles/theme.css` holds
+  all colours
+- `frontend/e2e`: browser tests
+- `scripts`: all checks at once, and the tester without Docker for development
 - `fixtures/student`: a correct fake project; `fixtures/variants.toml` breaks it in
   one way per entry and names the check that must notice
 - `fixtures/make_data.py`: writes the mini corpus and mini datasets

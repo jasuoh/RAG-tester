@@ -4,7 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from rag_tester.api.main import Settings, create_app
-from rag_tester.core.models import Event, Mode, Verdict
+from rag_tester.core.engine import SECTIONS
+from rag_tester.core.models import Event, Mode, Section, Verdict
 from rag_tester.store.repo import Repo
 
 
@@ -36,6 +37,12 @@ def test_start_uses_the_given_seed(client: TestClient, repo: Repo) -> None:
 def test_seed_is_made_up_when_missing(client: TestClient) -> None:
     run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
     assert 0 <= client.get(f"/api/runs/{run_id}").json()["seed"] <= 999_999
+
+
+def test_only_sections_that_exist_are_planned(client: TestClient) -> None:
+    run_id = client.post("/api/runs", json={"mode": "full"}).json()["id"]
+    planned = client.get(f"/api/runs/{run_id}").json()["planned_sections"]
+    assert planned == [section.value for section in Section if section in SECTIONS]
 
 
 @pytest.mark.parametrize(

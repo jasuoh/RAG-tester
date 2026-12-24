@@ -1,0 +1,167 @@
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
+import { isActive, type Project, useProject, useRuns, useStart } from "../api/client";
+import { StatusIcon } from "../components/StatusIcon";
+import { Button, Page, Panel, Problem } from "../components/ui";
+import { ago, count, STATE_NAMES, VERDICT_NAMES } from "../words";
+
+const MODES = [
+  { mode: "quick", name: "Quick", text: "About 10 minutes. The basics and common crashes." },
+  { mode: "full", name: "Full", text: "Under 35 minutes. Everything, including bonuses." },
+] as const;
+
+const FILES: { name: string; keys: string[]; missing: string }[] = [
+  { name: "vLLM 0.10.1", keys: ["corpus"], missing: "Not found" },
+  {
+    name: "Public questions",
+    keys: ["docs_unanswered", "docs_answered", "code_unanswered", "code_answered"],
+    missing: "Not all found, so the verdict stays incomplete",
+  },
+  { name: "Moulinette", keys: ["moulinette"], missing: "Not found, we calculate recall" },
+];
+
+function Facts({ items }: { items: { ok: boolean; name: string; text: string }[] }) {
+  return (
+    <ul>
+      {items.map(({ ok, name, text }) => (
+        <li key={name} className="grid grid-cols-[30px_1fr] py-2">
+          <StatusIcon status={ok ? "pass" : "warn"} />
+          <b className="font-semibold">{name}</b>
+          <span className="col-start-2 text-[14.5px] text-mute">{text}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function gigabytes(bytes: number): string {
+  return `${Math.floor(bytes / 1e9)} GB`;
+}
+
+function ProjectPanel({ project }: { project: Project }) {
+  const changed = project.uncommitted ?? [];
+  return (
+    <Panel title="Your project">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <b className="text-[21px] font-semibold break-all">{project.name}</b>
+        {project.commit && project.committed_at && (
+          <span className="text-mute">
+            Last commit {project.commit.slice(0, 7)}, {ago(project.committed_at)}
+          </span>
+        )}
+      </div>
+      {project.problem && (
+        <div className="mt-1.5">
+          <Problem>{project.problem}</Problem>
+        </div>
+      )}
+      {changed.length > 0 && (
+        <p className="mt-1.5 text-fact-ink" title={changed.join("\n")}>
+          {count(changed.length, "file")} not committed. We test your last commit, like the defense does.
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+export function Start() {
+  const project = useProject();
+  const runs = useRuns();
+  const start = useStart();
+  const [, navigate] = useLocation();
+  const [mode, setMode] = useState<"quick" | "full">("full");
+  const [seed, setSeed] = useState("");
+  const current = runs.data?.find((run) => isActive(run.state));
+  const view = project.data;
+  const lowDisk = view !== undefined && view.free_bytes < view.needed_bytes;
+
+  function begin() {
+    start.mutate(
+      { mode, seed: seed === "" ? undefined : Number(seed) },
+      { onSuccess: ({ id }) => navigate(`/runs/${id}`) },
+    );
+  }
+
+  return (
+    <Page title="New rehearsal">
+      <div className="grid items-start gap-[18px] lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-[18px]">
+          {project.error && <Problem>{project.error.message}</Problem>}
+          {view && <ProjectPanel project={view} />}
+          <Panel title="How thorough?">
+            <div className="grid gap-2 rounded-[20px] bg-code p-1.5 sm:grid-cols-2" role="radiogroup" aria-label="How thorough?">
+              {MODES.map((item) => (
+                <label
+                  key={item.mode}
+                  className="rounded-[15px] px-[18px] py-4 has-checked:bg-button has-checked:text-button-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-fact"
+                >
+                  <input type="radio" name="mode" className="sr-only" checked={mode === item.mode} onChange={() => setMode(item.mode)} />
+                  <b className="block text-xl font-semibold">{item.name}</b>
+                  {item.text}
+                </label>
+              ))}
+            </div>
+          </Panel>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-1">
+            {current ? (
+              <Link href={`/runs/${current.id}`} className="rounded-full bg-button px-7 py-3.5 font-semibold text-button-ink">
+                Watch the running rehearsal
+              </Link>
+            ) : (
+              <Button className="px-7 py-3.5" onClick={begin} disabled={!view || view.problem != null || lowDisk || start.isPending}>
+                Start {mode} rehearsal
+              </Button>
+            )}
+            <label className="flex items-center gap-2.5 text-mute">
+              Seed
+              <input
+                inputMode="numeric"
+                value={seed}
+                onChange={(event) => setSeed(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="Random"
+                className="w-28 rounded-xl bg-code px-3 py-2 text-ink placeholder:text-mute"
+              />
+            </label>
+            {start.error && <Problem>{start.error.message}</Problem>}
+          </div>
+        </div>
+        <div className="grid gap-[18px]">
+          {view && (
+            <>
+              <Panel title="42 files">
+                <Facts
+                  items={FILES.map(({ name, keys, missing }) => {
+                    const ok = keys.every((key) => view.files[key]);
+                    return { ok, name, text: ok ? "Found" : missing };
+                  })}
+                />
+              </Panel>
+              <Panel title="This PC">
+                <Facts
+                  items={[
+                    { ok: !lowDisk, name: "Storage", text: `${gigabytes(view.free_bytes)} free, ${gigabytes(view.needed_bytes)} needed` },
+                    { ok: view.load < 0.7, name: "Load", text: view.load < 0.7 ? "Quiet, so timings are reliable" : "Busy, so timings may be too slow" },
+                  ]}
+                />
+              </Panel>
+            </>
+          )}
+          {runs.data && runs.data.length > 0 && (
+            <Panel title="Past runs">
+              <ul>
+                {runs.data.slice(0, 6).map((run) => (
+                  <li key={run.id}>
+                    <Link href={`/runs/${run.id}`} className="-mx-3 flex justify-between gap-3 rounded-xl px-3 py-2 hover:bg-selected">
+                      <b className="font-semibold">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</b>
+                      <span className="text-mute">{ago(run.created_at)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+      </div>
+    </Page>
+  );
+}

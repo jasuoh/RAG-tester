@@ -79,7 +79,8 @@ def work_once(repo: Repo) -> bool:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    for stop in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(stop, lambda *_: sys.exit(0))
     repo = Repo.open(Path(os.environ["TESTER_DATABASE"]))
     repo.mark_running_as_interrupted()
     log.info("Waiting for rehearsals")

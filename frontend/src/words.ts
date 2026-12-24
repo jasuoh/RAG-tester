@@ -1,0 +1,45 @@
+import type { RunState, Section, Verdict } from "./api/client";
+
+export const SECTION_NAMES: Record<Section, string> = {
+  setup: "Setup",
+  index: "Index",
+  public: "Public questions",
+  planted: "Planted facts",
+  edge: "Edge cases",
+  answers: "Answers",
+  fuzz: "Fuzzing",
+  open_data: "Open data",
+  bonus: "Bonuses",
+};
+
+export const VERDICT_NAMES: Record<Verdict, string> = {
+  ready: "Ready",
+  not_ready: "Not ready yet",
+  incomplete: "Not complete",
+};
+
+export const STATE_NAMES: Record<RunState, string> = {
+  queued: "Starting",
+  running: "Running",
+  finished: "Finished",
+  cancelled: "Stopped",
+  interrupted: "Interrupted",
+};
+
+export const MODE_NAMES = { quick: "Quick", full: "Full" } as const;
+
+export const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** 75 becomes "1:15". */
+export function clock(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+export function ago(date: string): string {
+  const minutes = Math.round((Date.now() - Date.parse(date)) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${count(minutes, "minute")} ago`;
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? `${count(hours, "hour")} ago` : `${count(Math.round(hours / 24), "day")} ago`;
+}

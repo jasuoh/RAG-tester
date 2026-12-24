@@ -1,4 +1,5 @@
 import threading
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -38,6 +39,15 @@ def test_sections_run_in_order_and_are_reported(
     states = [(e.payload["section"], e.payload["state"]) for e in events if e.kind == "section"]
     assert states == [(s.value, state) for s in order for state in ("running", "finished")]
     assert [e.payload["id"] for e in events if e.kind == "check"] == [f"{s}.a" for s in order]
+
+
+def test_sections_report_their_times(config: RunConfig, monkeypatch: pytest.MonkeyPatch) -> None:
+    use(monkeypatch, {Section.SETUP: section(Section.SETUP, [])})
+    events: list[Event] = []
+    before = time.time()
+    engine.run_rehearsal(config, events.append)
+    started, finished = (e.payload for e in events if e.kind == "section")
+    assert before <= float(str(started["at"])) <= float(str(finished["at"])) <= time.time()
 
 
 def test_unchosen_sections_do_not_run(config: RunConfig, monkeypatch: pytest.MonkeyPatch) -> None:

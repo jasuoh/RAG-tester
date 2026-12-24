@@ -38,6 +38,14 @@ def test_stream_resumes_after_the_last_seen_event(client: TestClient, repo: Repo
     assert read(resumed.text) == events[2:]
 
 
+def test_stream_resumes_from_a_query_too(client: TestClient, repo: Repo) -> None:
+    run_id = start(client, repo)
+    repo.finish(run_id, Verdict.READY)
+    events = read(client.get(f"/api/runs/{run_id}/events").text)
+    resumed = client.get(f"/api/runs/{run_id}/events?after={events[1]['id']}")
+    assert read(resumed.text) == events[2:]
+
+
 def test_continued_run_streams_past_its_interruption(client: TestClient, repo: Repo) -> None:
     run_id = start(client, repo)
     repo.mark_running_as_interrupted()

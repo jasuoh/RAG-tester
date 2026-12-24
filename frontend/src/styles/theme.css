@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/commit-mono";
+
+/* Grey-green, never blue. Text colours are checked by tests/contrast.test.ts. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --base: #1b211c;
+  --glow-1: #2f3c2a;
+  --glow-2: #363122;
+  --glow-3: #27382f;
+  --glass-1: rgb(240 248 236 / 0.11);
+  --glass-2: rgb(240 248 236 / 0.04);
+  --rim: rgb(245 252 240 / 0.42);
+  --rim-soft: rgb(245 252 240 / 0.07);
+  --selected: rgb(240 248 236 / 0.06);
+  --code: rgb(8 12 9 / 0.32);
+  --ink: #f0f3ec;
+  --mute: #c9d0c5;
+  --found: #abd5a5;
+  --fact: #e6c07a;
+  --bad: #ec9c8b;
+  --found-ink: #b9dcb4;
+  --fact-ink: #ecca8c;
+  --bad-ink: #f9c9be;
+  --dot: #9aab95;
+  --mark: #1b211c;
+  --button: #f0f3ec;
+  --button-ink: #1b211c;
+  --shadow: rgb(5 9 6 / 0.28);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --base: #dfe6da;
+  --glow-1: #c6d7be;
+  --glow-2: #eae0c3;
+  --glow-3: #c5d9cd;
+  --glass-1: rgb(255 255 255 / 0.72);
+  --glass-2: rgb(255 255 255 / 0.42);
+  --rim: rgb(255 255 255 / 1);
+  --rim-soft: rgb(255 255 255 / 0.5);
+  --selected: rgb(60 95 68 / 0.1);
+  --code: rgb(60 95 68 / 0.1);
+  --ink: #232e26;
+  --mute: #465348;
+  --found: #37734a;
+  --fact: #b57f14;
+  --bad: #ad3f2b;
+  --found-ink: #235836;
+  --fact-ink: #694708;
+  --bad-ink: #8c2c1b;
+  --dot: #7f937c;
+  --mark: #ffffff;
+  --button: #232e26;
+  --button-ink: #ffffff;
+  --shadow: rgb(60 85 62 / 0.13);
+}
+
+@theme inline {
+  --font-sans: "Instrument Sans Variable", sans-serif;
+  --font-mono: "Commit Mono", monospace;
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-found: var(--found);
+  --color-fact: var(--fact);
+  --color-bad: var(--bad);
+  --color-found-ink: var(--found-ink);
+  --color-fact-ink: var(--fact-ink);
+  --color-bad-ink: var(--bad-ink);
+  --color-mark: var(--mark);
+  --color-selected: var(--selected);
+  --color-code: var(--code);
+  --color-button: var(--button);
+  --color-button-ink: var(--button-ink);
+}
+
+@layer base {
+  html {
+    background: var(--base);
+    color: var(--ink);
+    font-size: 16px;
+  }
+  button:not(:disabled),
+  label:has(input) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--fact);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .glow {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(closest-side, var(--glow-1), transparent) 88% -8% / 900px 760px no-repeat,
+      radial-gradient(closest-side, var(--glow-2), transparent) 44% 112% / 820px 620px no-repeat,
+      radial-gradient(closest-side, var(--glow-3), transparent) -8% 58% / 760px 820px no-repeat,
+      var(--base);
+  }
+  .glass {
+    position: relative;
+    border-radius: 26px;
+    background: linear-gradient(160deg, var(--glass-1), var(--glass-2));
+    backdrop-filter: blur(20px) saturate(1.25);
+    box-shadow: 0 18px 44px var(--shadow);
+  }
+  /* A thin edge that catches light at two corners. */
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(150deg, var(--rim), var(--rim-soft) 34%, var(--rim-soft) 70%, var(--rim));
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  .solid {
+    background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);
+  }
+}
+
+[data-effects="off"] {
+  & .glass {
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  & .glow {
+    background: var(--base);
+  }
+}
