@@ -233,7 +233,7 @@ apply only if a web UI is chosen.
 Decided by the project owner:
 - Push only to `jasuoh/RAG-tester`. Every other repository, including the RAG
   project under test, is read-only.
-- Commits are authored with the owner's git identity.
+- Commits carry only the owner's git identity: no co-author or tool lines.
 - The repo has an agent guide and uses skills such as Matt Pocock's.
 
 Proposed details:
