@@ -38,6 +38,9 @@ def index(ctx: RunContext) -> Iterator[CheckResult]:
     models = ctx.config.cache_dir / "huggingface"
     before = _size(models)
     ran = index_corpus(ctx)
+    downloaded = _size(models) - before > DOWNLOAD_BYTES
+    if ran.timed_out and downloaded:
+        ran, downloaded = index_corpus(ctx), False
     problem = None
     if ran.timed_out:
         problem = "It was stopped after 10 minutes"
@@ -57,13 +60,8 @@ def index(ctx: RunContext) -> Iterator[CheckResult]:
     if problem:
         return
 
-    note = ""
     ctx.first_index_s = ran.duration_s
-    if ran.duration_s > WARN_AFTER_S and _size(models) - before > DOWNLOAD_BYTES:
-        again = index_corpus(ctx)
-        if again.returncode == 0 and again.clean:
-            ran, note = again, " without the download of a model"
-            ctx.first_index_s = ran.duration_s
+    note = ", including the download of a model" if downloaded else ""
     load = pc_load()
     yield ctx.result(
         "index.time",

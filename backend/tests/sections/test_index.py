@@ -51,7 +51,15 @@ def fake_index(
         if downloads is not None and len(left) == len(seconds):
             downloads.mkdir(parents=True)
             (downloads / "model.bin").write_bytes(b"0" * 11_000_000)
-        return CommandResult(argv=list(args), returncode=0, output="", duration_s=left.pop(0))
+        taken = left.pop(0)
+        stopped = taken == 600
+        return CommandResult(
+            argv=list(args),
+            returncode=None if stopped else 0,
+            output="",
+            duration_s=taken,
+            timed_out=stopped,
+        )
 
     monkeypatch.setattr(context, "cli", cli)
     return left
@@ -68,15 +76,26 @@ def test_time(
     assert by_id(index(context))["index.time"].status == status
 
 
-def test_slow_first_index_with_download_is_timed_again(
+def test_index_stopped_during_a_download_gets_a_second_try(
+    installed: MakeContext, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    context = installed()
+    context.config.cache_dir = tmp_path / "cache"
+    left = fake_index(monkeypatch, context, [600, 100], tmp_path / "cache/huggingface/hub")
+    results = by_id(index(context))
+    assert left == []
+    assert {r.status for r in results.values()} == {Status.PASS}
+
+
+def test_slow_index_with_a_download_says_so_but_is_not_repeated(
     installed: MakeContext, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     context = installed()
     context.config.cache_dir = tmp_path / "cache"
     left = fake_index(monkeypatch, context, [400, 100], tmp_path / "cache/huggingface/hub")
     result = by_id(index(context))["index.time"]
-    assert left == [] and result.status == Status.PASS
-    assert "without the download" in result.found
+    assert left == [100] and result.status == Status.WARN
+    assert "including the download of a model" in result.found
 
 
 def test_slow_index_without_download_is_not_repeated(
@@ -85,7 +104,8 @@ def test_slow_index_without_download_is_not_repeated(
     context = installed()
     context.config.cache_dir = tmp_path / "cache"
     left = fake_index(monkeypatch, context, [400, 100])
-    assert by_id(index(context))["index.time"].status == Status.WARN
+    result = by_id(index(context))["index.time"]
+    assert result.status == Status.WARN and "download" not in result.found
     assert left == [100]
 
 

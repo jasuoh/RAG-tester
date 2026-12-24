@@ -250,7 +250,9 @@ fields and models are fine, since the subject allows them.
 ### 2. Index
 - Run `index --max_chunk_size 2000` on the untouched corpus from a clean state.
   Pass, warn or fail by the time table above.
-- If it is too slow *and* models were downloaded meanwhile, clean and time again.
+- If it was stopped at the limit *and* models were downloaded meanwhile, clean and try
+  once more. Otherwise the report only mentions the download: a second index costs
+  minutes and could at most turn a warning into a pass.
 - The report says timings depend on the machine.
 
 ### 3. Search
