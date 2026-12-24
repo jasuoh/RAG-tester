@@ -1,0 +1,110 @@
+import shutil
+
+import pytest
+from fastapi.testclient import TestClient
+
+from rag_tester.api.main import Settings, create_app
+from rag_tester.core.models import Event, Mode, Verdict
+from rag_tester.store.repo import Repo
+
+
+def test_project_is_described(client: TestClient, settings: Settings) -> None:
+    (settings.project / "new.py").write_text("")
+    body = client.get("/api/project").json()
+    assert body["name"] == "my-rag" and body["problem"] is None
+    assert len(body["commit"]) == 40 and body["committed_at"]
+    assert body["uncommitted"] == ["new.py"]
+    assert body["files"]["corpus"] and not body["files"]["moulinette"]
+    assert body["free_bytes"] > 0 and body["needed_bytes"] == 1
+    assert body["load"] >= 0
+
+
+def test_unusable_project_is_explained(client: TestClient, settings: Settings) -> None:
+    shutil.rmtree(settings.project / ".git")
+    body = client.get("/api/project").json()
+    assert "commit" in body["problem"]
+    assert client.post("/api/runs", json={"mode": "quick"}).status_code == 422
+
+
+def test_start_uses_the_given_seed(client: TestClient, repo: Repo) -> None:
+    started = client.post("/api/runs", json={"mode": "full", "seed": 8841})
+    assert started.status_code == 201
+    run = repo.get_run(started.json()["id"])
+    assert (run.config.seed, run.config.mode) == (8841, Mode.FULL)
+
+
+def test_seed_is_made_up_when_missing(client: TestClient) -> None:
+    run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
+    assert 0 <= client.get(f"/api/runs/{run_id}").json()["seed"] <= 999_999
+
+
+@pytest.mark.parametrize(
+    "body", [{}, {"mode": "slow"}, {"mode": "full", "seed": -1}, {"mode": "full", "sections": []}]
+)
+def test_bad_requests(client: TestClient, body: dict[str, object]) -> None:
+    assert client.post("/api/runs", json=body).status_code == 422
+
+
+def test_second_run_is_refused(client: TestClient) -> None:
+    client.post("/api/runs", json={"mode": "quick"})
+    refused = client.post("/api/runs", json={"mode": "quick"})
+    assert refused.status_code == 409 and refused.json()["detail"]
+
+
+def test_low_disk_blocks_the_start(settings: Settings) -> None:
+    low = settings.model_copy(update={"needed_bytes": 10**18})
+    with TestClient(create_app(low), base_url="http://localhost:4242") as client:
+        refused = client.post("/api/runs", json={"mode": "quick"})
+    assert refused.status_code == 507 and "GB" in refused.json()["detail"]
+
+
+def test_run_shows_sections_and_checks(client: TestClient, repo: Repo) -> None:
+    run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
+    repo.claim_next()
+    repo.add_event(run_id, Event(kind="section", payload={"section": "setup", "state": "running"}))
+    check = {"id": "setup.files", "section": "setup", "title": "Files", "status": "pass"}
+    repo.add_event(run_id, Event(kind="check", payload={**check}))
+    repo.finish(run_id, Verdict.READY)
+    body = client.get(f"/api/runs/{run_id}").json()
+    assert body["state"] == "finished" and body["verdict"] == "ready"
+    assert body["sections"][0]["section"] == "setup"
+    assert body["checks"][0]["title"] == "Files"
+    assert "setup" in body["planned_sections"]
+    assert [run["id"] for run in client.get("/api/runs").json()] == [run_id]
+
+
+def test_cancel_and_continue_follow_the_state(client: TestClient, repo: Repo) -> None:
+    run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
+    assert client.post(f"/api/runs/{run_id}/continue").status_code == 409
+    repo.claim_next()
+    repo.mark_running_as_interrupted()
+    assert client.post(f"/api/runs/{run_id}/continue").status_code == 202
+    assert client.post(f"/api/runs/{run_id}/cancel").status_code == 202
+    assert client.post(f"/api/runs/{run_id}/cancel").status_code == 409
+
+
+def test_unknown_run(client: TestClient) -> None:
+    assert client.get("/api/runs/99").status_code == 404
+    assert client.get("/api/runs/99/events").status_code == 404
+
+
+def test_other_websites_cannot_start_runs(client: TestClient) -> None:
+    refused = client.post(
+        "/api/runs", json={"mode": "quick"}, headers={"Origin": "http://evil.test"}
+    )
+    assert refused.status_code == 403
+    allowed = client.post(
+        "/api/runs", json={"mode": "quick"}, headers={"Origin": "http://localhost:4242"}
+    )
+    assert allowed.status_code == 201
+
+
+def test_unknown_host_is_refused(client: TestClient) -> None:
+    assert client.get("/api/project", headers={"Host": "evil.test"}).status_code == 400
+
+
+def test_page_is_served_for_its_own_addresses(client: TestClient) -> None:
+    for path in ("/", "/runs/3", "/runs/3/report"):
+        assert "Rehearsal" in client.get(path).text
+    assert client.get("/api/nothing").status_code == 404
+    assert "Rehearsal" in client.get("/../../etc/passwd").text

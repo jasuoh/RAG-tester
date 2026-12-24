@@ -6,12 +6,15 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     "alembic>=1.16",
+    "fastapi>=0.116",
     "pydantic>=2.11",
     "sqlalchemy>=2.0",
+    "uvicorn>=0.35",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.2",
     "mypy>=1.17",
     "pytest>=8.4",
     "pytest-xdist>=3.9.0",

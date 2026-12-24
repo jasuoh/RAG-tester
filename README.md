@@ -81,7 +81,7 @@ is missing, you can upload it on the page.
 - [x] Design, look and build plan
 - [x] Result types and verdict
 - [x] Fake student projects that test the tester
-- [ ] Running projects safely, database and API
+- [x] Running projects safely, database and API
 - [ ] Web page
 - [ ] Docker and goinfre storage
 - [ ] The nine sections above
