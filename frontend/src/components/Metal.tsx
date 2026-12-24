@@ -40,7 +40,9 @@ void main() {
   vec3 colour = mix(stops[0], stops[1], smoothstep(0., 1., at));
   colour = mix(colour, stops[2], smoothstep(1., 2., at));
   colour = mix(colour, stops[3], smoothstep(2., 2.7, at));
-  gl_FragColor = vec4(mix(colour, stops[4], smoothstep(3., 4., at)), 1.);
+  colour = mix(colour, stops[4], smoothstep(3., 4., at));
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+  gl_FragColor = vec4(colour + grain / 128., 1.);
 }`;
 
 /** The build shortens #ffffff to #fff, so both are read. */

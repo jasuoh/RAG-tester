@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { type Check, type RunView, type Section, useContinue } from "../api/client";
 import { Answers } from "../components/AnswerCard";
@@ -10,6 +10,8 @@ import { sectionNote, sectionStatus, SectionList } from "../components/SectionLi
 import { StatusIcon } from "../components/StatusIcon";
 import { FactBall } from "../components/FactBall";
 import { plantedFacts, Scores, scores } from "../components/Scores";
+import { Summary } from "../components/Summary";
+import { useScrolledPast } from "../useScrolledPast";
 import { useWide } from "../useWide";
 import { Button, Page, Problem } from "../components/ui";
 import { clock, count, MODE_NAMES, SECTION_NAMES, STATE_NAMES, VERDICT_NAMES } from "../words";
@@ -137,9 +139,14 @@ export function Report({ run }: { run: RunView }) {
 
   const seconds = items.reduce((sum, item) => sum + (item.seconds ?? 0), 0);
 
+  const title = run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state];
+  const top = useRef<HTMLDivElement>(null);
+  const scrolled = useScrolledPast(top);
+  const about = `${MODE_NAMES[run.mode]}, ${clock(seconds)}${run.commit ? `, commit ${run.commit.slice(0, 7)}` : ""}, seed ${run.seed}`;
+
   return (
     <Page
-      note={`${MODE_NAMES[run.mode]}, ${clock(seconds)}${run.commit ? `, commit ${run.commit.slice(0, 7)}` : ""}, seed ${run.seed}`}
+      note={scrolled ? <Summary title={title} checks={run.checks} onSelect={go} /> : about}
       actions={
         <Link href="/" className="rounded-full bg-button text-button-ink px-5 py-2.5 text-[15px] font-semibold">
           New rehearsal
@@ -147,10 +154,10 @@ export function Report({ run }: { run: RunView }) {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div className="grid gap-6 lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div ref={top} className="grid gap-6 lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <section className="glass flex items-center gap-6 px-6 py-6 md:px-9">
             <div className="mr-auto min-w-0">
-              <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</h1>
+              <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{title}</h1>
               <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
               <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 empty:hidden">
                 {failures.length > 0 && (
@@ -191,12 +198,14 @@ export function Report({ run }: { run: RunView }) {
           </section>
         )}
         {beside && (
-          <section aria-label={beside.title} className="glass sticky top-[18px] max-h-[calc(100dvh-36px)] self-start overflow-y-auto px-6 py-6 md:px-8">
-            <h2 className="mb-3 grid grid-cols-[30px_1fr] text-xl font-semibold tracking-tight">
-              <StatusIcon status={beside.status} />
-              {beside.title}
-            </h2>
-            <Details key={beside.id} check={beside} />
+          <section aria-label={beside.title} className="glass sticky top-[88px] self-start">
+            <div className="max-h-[calc(100dvh-106px)] overflow-y-auto px-6 py-6 md:px-8">
+              <h2 className="mb-3 grid grid-cols-[30px_1fr] text-xl font-semibold tracking-tight">
+                <StatusIcon status={beside.status} />
+                {beside.title}
+              </h2>
+              <Details key={beside.id} check={beside} />
+            </div>
           </section>
         )}
       </div>

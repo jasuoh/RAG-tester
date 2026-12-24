@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import type { RunView } from "../src/api/client";
@@ -60,4 +60,25 @@ test("details stand beside the list where there is room", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Two/ }));
   expect(screen.getByRole("region", { name: "Two" }).textContent).toContain("Two was found");
   expect(screen.queryByText("One was found")).toBeNull();
+});
+
+test("the result stays in the bar when it is scrolled away", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  let seen: (entries: { isIntersecting: boolean }[]) => void = () => {};
+  vi.stubGlobal("IntersectionObserver", function (callback: typeof seen) {
+    seen = callback;
+    return { observe() {}, disconnect() {} };
+  });
+  const checks = [
+    { id: "public.recall_docs", title: "Docs recall", section: "public", status: "fail", details: { recall: { "5": 0.71 }, bar: 0.8 } },
+    { id: "public.time", title: "Search time", section: "public", status: "pass", details: { seconds: 1.6 } },
+  ];
+  show({ ...run, state: "finished", verdict: "not_ready", planned_sections: ["public"], checks } as unknown as RunView);
+  expect(screen.queryByRole("group", { name: "Result" })).toBeNull();
+  act(() => seen([{ isIntersecting: false }]));
+  const bar = screen.getByRole("group", { name: "Result" });
+  expect(bar.textContent).toContain("Not ready yet");
+  expect(bar.textContent).toContain("Docs71.0%");
+  act(() => seen([{ isIntersecting: true }]));
+  expect(screen.queryByRole("group", { name: "Result" })).toBeNull();
 });

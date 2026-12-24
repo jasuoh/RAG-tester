@@ -6,6 +6,8 @@ import { StatusIcon } from "./StatusIcon";
 interface Score {
   check: Check;
   name: string;
+  /** For places with little room. */
+  short: string;
   value: string;
   limit: string;
   /** Both from 0 to 1, where the bar ends and where the limit is marked. */
@@ -15,18 +17,18 @@ interface Score {
 
 const percent = (part: number) => `${(Math.min(1, Math.max(0, part)) * 100).toFixed(1)}%`;
 
-function recall(name: string, check: Check | undefined): Score | undefined {
+function recall(name: string, short: string, check: Check | undefined): Score | undefined {
   const value = (check?.details?.recall as Record<string, number> | undefined)?.["5"];
   const bar = check?.details?.bar;
   if (!check || value === undefined || typeof bar !== "number") return undefined;
-  return { check, name, value: percent(value), limit: `At least ${bar * 100}%`, part: value, mark: bar };
+  return { check, name, short, value: percent(value), limit: `At least ${bar * 100}%`, part: value, mark: bar };
 }
 
-function time(name: string, check: Check | undefined, passes: number, limit: string): Score | undefined {
+function time(name: string, short: string, check: Check | undefined, passes: number, limit: string): Score | undefined {
   const seconds = check?.details?.seconds;
   if (!check || typeof seconds !== "number") return undefined;
   // It fails at twice the time it should take, so that is a full bar.
-  return { check, name, value: seconds < 10 ? `${seconds.toFixed(1)} s` : clock(seconds), limit, part: seconds / (2 * passes), mark: 0.5 };
+  return { check, name, short, value: seconds < 10 ? `${seconds.toFixed(1)} s` : clock(seconds), limit, part: seconds / (2 * passes), mark: 0.5 };
 }
 
 /** What happened to each made-up fact. */
@@ -41,13 +43,13 @@ export function scores(checks: Check[]): Score[] {
   const found = facts.filter((fact) => fact === "found").length;
   const planted = get("planted.exact");
   return [
-    recall("Recall@5 in docs", get("public.recall_docs")),
-    recall("Recall@5 in code", get("public.recall_code")),
+    recall("Recall@5 in docs", "Docs", get("public.recall_docs")),
+    recall("Recall@5 in code", "Code", get("public.recall_code")),
     planted && facts.length > 0
-      ? { check: planted, name: "Hidden facts", value: `${found} of ${facts.length}`, limit: "80% docs, 50% code", part: found / facts.length }
+      ? { check: planted, name: "Hidden facts", short: "Facts", value: `${found} of ${facts.length}`, limit: "80% docs, 50% code", part: found / facts.length }
       : undefined,
-    time("Indexing", get("index.time"), 300, "At most 5 minutes"),
-    time("Searching", get("public.time"), 90, "At most 90 s"),
+    time("Indexing", "Index", get("index.time"), 300, "At most 5 minutes"),
+    time("Searching", "Search", get("public.time"), 90, "At most 90 s"),
   ].filter((score) => score !== undefined);
 }
 

@@ -14,8 +14,11 @@
   --glass-1: rgb(10 22 36 / 0.72);
   --glass-2: rgb(10 22 36 / 0.64);
   --blur: 14px;
-  --edge: rgb(148 210 235 / 0.24);
-  --shimmer: rgb(220 245 255 / 0.55);
+  --line: rgb(148 210 235 / 0.24);
+  --edge-lit: rgb(200 236 250 / 0.42);
+  --edge: rgb(148 210 235 / 0.16);
+  --edge-dim: rgb(148 210 235 / 0.07);
+  --shimmer: rgb(200 236 250 / 0.38);
   --selected: rgb(148 210 235 / 0.12);
   --code: rgb(0 0 0 / 0.34);
   --track: rgb(148 210 235 / 0.15);
@@ -55,8 +58,11 @@
   --glass-1: rgb(255 255 255 / 0.78);
   --glass-2: rgb(255 255 255 / 0.7);
   --blur: 12px;
-  --edge: rgb(29 78 216 / 0.18);
-  --shimmer: rgb(29 78 216 / 0.45);
+  --line: rgb(29 78 216 / 0.18);
+  --edge-lit: rgb(255 255 255 / 0.95);
+  --edge: rgb(29 78 216 / 0.14);
+  --edge-dim: rgb(29 78 216 / 0.1);
+  --shimmer: rgb(29 78 216 / 0.32);
   --selected: rgb(29 78 216 / 0.08);
   --code: rgb(15 23 42 / 0.05);
   --track: rgb(15 23 42 / 0.09);
@@ -112,6 +118,8 @@
     font-variant-ligatures: none;
   }
   html {
+    scroll-padding-top: 96px;
+    scrollbar-color: var(--line) transparent;
     background: var(--base);
     color: var(--ink);
     font-size: 16px;
@@ -128,7 +136,7 @@
     height: 20px;
     border-radius: 7px;
     background: var(--track) center / 13px no-repeat;
-    box-shadow: inset 0 0 0 1.5px var(--edge);
+    box-shadow: inset 0 0 0 1.5px var(--line);
     transition: background-color 160ms;
   }
   input[type="checkbox"]:checked {
@@ -156,16 +164,30 @@
 }
 
 @layer components {
+  /* A fine grain over everything, so soft colours do not show steps. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='192' height='192' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.035;
+    pointer-events: none;
+  }
   .glass {
     position: relative;
     isolation: isolate;
-    border: 1px solid var(--edge);
+    border: 1px solid transparent;
     border-radius: 22px;
-    background: linear-gradient(160deg, var(--glass-1), var(--glass-2));
-    backdrop-filter: blur(var(--blur));
-    box-shadow: 0 12px 32px var(--shadow);
+    background: linear-gradient(160deg, var(--glass-1), var(--glass-2)) padding-box;
+    backdrop-filter: blur(var(--blur)) saturate(1.25);
+    box-shadow:
+      0 1px 2px var(--shadow),
+      0 10px 24px -10px var(--shadow),
+      0 28px 56px -20px var(--shadow);
   }
-  /* The edge catches a little light near the mouse, see pointer.ts. */
+  /* The edge is lit from the top left and fades below, like cut glass. It catches a little
+     more light near the mouse, see pointer.ts. */
   .glass::before {
     content: "";
     position: absolute;
@@ -173,7 +195,14 @@
     z-index: -1;
     border-radius: inherit;
     padding: 1px;
-    background: radial-gradient(180px circle at var(--x, -999px) var(--y, -999px), var(--shimmer), transparent);
+    background:
+      radial-gradient(
+        220px circle at var(--x, -999px) var(--y, -999px),
+        var(--shimmer),
+        color-mix(in srgb, var(--shimmer) 35%, transparent) 45%,
+        transparent
+      ),
+      linear-gradient(165deg, var(--edge-lit), var(--edge) 30%, var(--edge-dim) 75%, var(--edge));
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
@@ -186,7 +215,7 @@
     border-radius: 999px;
     background: var(--track);
     box-shadow:
-      inset 0 0 0 1px var(--edge),
+      inset 0 0 0 1px var(--line),
       inset 0 2px 4px var(--shadow);
   }
   .tube-fill {
@@ -227,6 +256,34 @@
   .solid {
     background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);
   }
+  /* Denser than a panel, because text passes below it. */
+  .bar {
+    background: linear-gradient(var(--glass-1), var(--glass-1)), linear-gradient(var(--glass-1), var(--glass-1)), linear-gradient(var(--glass-1), var(--glass-1));
+    background-clip: padding-box;
+  }
+  /* What scrolls away melts under the bar at the top instead of being cut off. */
+  .scroll-edge {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    height: 92px;
+    backdrop-filter: blur(18px);
+    mask: linear-gradient(#000 74px, transparent);
+    pointer-events: none;
+  }
+  /* A new result slides into its list. */
+  .arrive {
+    transition:
+      opacity 220ms cubic-bezier(0.23, 1, 0.32, 1),
+      translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+    @starting-style {
+      opacity: 0.3;
+      translate: 0 -6px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: opacity;
+    }
+  }
   /* Grows out of the button that opened it. */
   .menu {
     transform-origin: top right;
@@ -255,6 +312,13 @@
 }
 
 [data-effects="off"] {
+  & body::after {
+    content: none;
+  }
+  & .scroll-edge {
+    backdrop-filter: none;
+    background: var(--base);
+  }
   & .glass {
     backdrop-filter: none;
     box-shadow: none;

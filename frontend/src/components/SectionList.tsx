@@ -42,12 +42,14 @@ interface Props {
   items: SectionItem[];
   selected?: Section;
   onSelect?: (section: Section) => void;
+  /** Uses the whole height it is given. Without it the list stays in view while the page scrolls. */
+  fill?: boolean;
 }
 
-export function SectionList({ items, selected, onSelect }: Props) {
+export function SectionList({ items, selected, onSelect, fill }: Props) {
   return (
-    <nav aria-label="Sections" className="glass self-start p-3">
-      <ol>
+    <nav aria-label="Sections" className={`glass self-start p-3 ${fill ? "xl:h-full" : "lg:sticky lg:top-[88px]"}`}>
+      <ol className={fill ? "xl:h-full xl:overflow-y-auto" : "lg:max-h-[calc(100dvh-130px)] lg:overflow-y-auto"}>
         {items.map(({ section, status, seconds, note, checks }) => {
           const look = `grid w-full grid-cols-[30px_1fr_auto] rounded-2xl px-3.5 py-2.5 text-left ${section === selected ? "bg-selected" : ""} ${status === "waiting" ? "text-mute" : ""}`;
           const content = (
@@ -61,8 +63,8 @@ export function SectionList({ items, selected, onSelect }: Props) {
           );
           return (
             <li key={section}>
-              {onSelect ? (
-                <button type="button" className={look} aria-current={section === selected} onClick={() => onSelect(section)}>
+              {onSelect && status !== "waiting" ? (
+                <button type="button" className={`${look} hover:bg-selected`} aria-current={section === selected} onClick={() => onSelect(section)}>
                   {content}
                 </button>
               ) : (

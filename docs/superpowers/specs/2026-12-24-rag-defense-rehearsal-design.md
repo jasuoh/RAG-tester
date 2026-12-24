@@ -124,7 +124,8 @@ in this folder only shows the first idea.
   found or passed, waiting or warning, and missed or failed, always with an icon or word. A passed
   check is only a fine green tick; what needs a look has a filled icon.
 - **Background:** soft liquid metal that flows slowly and bends a little around the mouse. It
-  stands still during a rehearsal and on a PC without a graphics card.
+  stands still while speed is measured and on a PC without a graphics card. Away from the
+  live page it rests during the whole rehearsal.
 - **Chrome:** only the one headline of a page looks like metal.
 - **Bars and checkboxes:** thick and round like glass tubes, in the accent color, with a small
   line at the limit. The icon next to a bar says whether it passed.
@@ -136,8 +137,11 @@ in this folder only shows the first idea.
   page shows the numbers of the last run, the live page fills the screen, and the
   report puts details beside the list. The five numbers a defense is about are shown
   large, each with a mark at its limit. Every check is one small mark.
+- **Bar:** stays at the top. In a report it shows the verdict and the five numbers once
+  they are scrolled away, and the list of sections stays beside the checks.
+- **Live page:** a click on a section shows what it has found so far.
 - **Particles:** a slowly turning ball. Its 20 large dots are the planted facts and
-  change color when found or missed. It is large only on the live page.
+  change color when found or missed, and every finished check sends a wave through it. It is large only on the live page.
 - **Mouse:** the glass edges near the mouse shine a little, and it tilts and spins the ball,
   whose dots step aside. All of it rests while speed is measured.
 - **Speed:** the page runs on the PC being timed. The ball stands still while index

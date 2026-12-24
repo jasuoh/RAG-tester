@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { FactBall } from "../src/components/FactBall";
 
 const frame = vi.fn(() => 1);
+const arc = vi.fn();
 
 function reduceMotion(matches: boolean) {
   vi.stubGlobal("matchMedia", () => ({ matches, addEventListener() {}, removeEventListener() {} }));
@@ -12,7 +13,7 @@ beforeEach(() => {
   frame.mockClear();
   vi.stubGlobal("requestAnimationFrame", frame);
   vi.stubGlobal("cancelAnimationFrame", () => {});
-  const context = new Proxy({}, { get: () => () => {}, set: () => true });
+  const context = new Proxy({}, { get: (_, name) => (name === "arc" ? arc : () => {}), set: () => true });
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
   reduceMotion(false);
 });
@@ -31,4 +32,19 @@ test("stands still when the system asks for less motion", () => {
   reduceMotion(true);
   render(<FactBall facts={["open"]} />);
   expect(frame).not.toHaveBeenCalled();
+});
+
+function sizeAt(now: number): number {
+  arc.mockClear();
+  (frame.mock.lastCall as unknown as [(now: number) => void])[0](now);
+  return arc.mock.calls.reduce((sum, [, , radius]) => sum + radius, 0);
+}
+
+test("a finished check sends a wave through the dots", () => {
+  vi.spyOn(performance, "now").mockReturnValue(1000);
+  const { rerender } = render(<FactBall facts={["open"]} pulse={{ count: 1, status: "pass" }} />);
+  const calm = sizeAt(1200);
+  rerender(<FactBall facts={["open"]} pulse={{ count: 2, status: "pass" }} />);
+  expect(sizeAt(1500)).toBeGreaterThan(calm * 1.05);
+  expect(sizeAt(9000)).toBeLessThan(calm * 1.02);
 });

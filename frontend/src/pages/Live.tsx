@@ -1,12 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { type RunView, useCancel } from "../api/client";
+import { type RunView, type Section, useCancel } from "../api/client";
 import { useRunEvents } from "../api/useRunEvents";
 import { CommandBox } from "../components/CommandBox";
 import { FactBall, type FactState } from "../components/FactBall";
+import { Results } from "../components/Results";
 import { sectionNote, sectionStatus, SectionList } from "../components/SectionList";
-import { StatusIcon } from "../components/StatusIcon";
 import { Button, Page, Panel, Problem } from "../components/ui";
 import { timeLeft, timeUsed } from "../time";
+import { setTiming } from "../timing";
 import { clock, count, MODE_NAMES, SECTION_NAMES } from "../words";
 
 function useNow(): number {
@@ -37,15 +38,14 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
   const live = useRunEvents(run.id);
   const cancel = useCancel(run.id);
   const now = useNow();
+  const [chosen, setChosen] = useState<Section>();
   useEffect(() => {
     if (live.ended) onEnd();
   }, [live.ended, onEnd]);
 
   useEffect(() => {
-    document.documentElement.dataset.timing = live.timing ? "on" : "off";
-    return () => {
-      document.documentElement.dataset.timing = "off";
-    };
+    setTiming(live.timing);
+    return () => setTiming(undefined);
   }, [live.timing]);
 
   const current = run.planned_sections.find((section) => live.sections[section]?.state === "running");
@@ -77,8 +77,13 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:h-[calc(100dvh-8.2rem)] xl:min-h-[640px] xl:grid-cols-[320px_minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="order-last lg:order-none lg:row-span-3 xl:row-span-1 xl:min-h-0 xl:overflow-y-auto">
-          <SectionList items={items} selected={current} />
+        <div className="order-last lg:order-none lg:row-span-3 xl:row-span-1 xl:min-h-0">
+          <SectionList
+            items={items}
+            selected={chosen ?? current}
+            onSelect={(section) => setChosen(section === chosen ? undefined : section)}
+            fill
+          />
         </div>
         <section className="glass flex min-h-0 flex-col gap-5 px-6 py-7 md:px-9">
           <div aria-live="polite">
@@ -95,7 +100,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
           </div>
           <div className="relative min-h-[230px] flex-1">
             <div className="absolute inset-0">
-              <FactBall facts={live.facts} paused={live.timing} />
+              <FactBall facts={live.facts} paused={live.timing} pulse={{ count: live.checks.length, status: live.checks.at(-1)?.status }} />
             </div>
           </div>
           <dl className="flex flex-wrap gap-x-12 gap-y-3">
@@ -113,20 +118,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
             <CommandBox command={live.command} output={live.output} live tall />
             {cancel.error && <Problem>{cancel.error.message}</Problem>}
           </Panel>
-          <Panel title="Latest results" className="xl:min-h-0 xl:flex-[2] xl:overflow-hidden">
-            <ul>
-              {live.checks
-                .slice(-8)
-                .toReversed()
-                .map((check) => (
-                  <li key={check.id} className="grid grid-cols-[30px_1fr] py-1.5">
-                    <StatusIcon status={check.status} />
-                    <span>{check.title}</span>
-                  </li>
-                ))}
-            </ul>
-            {live.checks.length === 0 && <p className="text-mute">Results appear here as soon as they are known.</p>}
-          </Panel>
+          <Results checks={live.checks} section={chosen} onLatest={() => setChosen(undefined)} />
         </div>
       </div>
     </Page>

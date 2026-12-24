@@ -11,6 +11,7 @@ import { Run } from "./pages/Run";
 import { Start } from "./pages/Start";
 import { followPointer } from "./pointer";
 import { applySettings } from "./settings";
+import { useRests } from "./timing";
 import "./styles/theme.css";
 
 applySettings();
@@ -20,7 +21,8 @@ const queries = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
 function Backdrop() {
   const runs = useRuns();
-  return <Metal still={runs.data?.some((run) => isActive(run.state)) ?? true} />;
+  const rests = useRests(runs.data?.some((run) => isActive(run.state)) ?? true);
+  return <Metal still={rests} />;
 }
 
 createRoot(document.getElementById("root")!).render(
