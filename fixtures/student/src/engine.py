@@ -15,6 +15,8 @@ RAW = Path("data/raw")
 INDEX_FILE = Path("data/processed/index.json")
 CACHE_FILE = Path("data/processed/queries.json")
 MAX_SIZE = 2000
+# The subject's model. Answers here are extracted, so tests need no download.
+DEFAULT_MODEL = "Qwen/Qwen3-0.6B"
 BOUNDARIES = {
     ".py": re.compile(r"^(?=(?:async def|def|class|@)\b)", re.MULTILINE),
     ".md": re.compile(r"^(?=#{1,6} )", re.MULTILINE),

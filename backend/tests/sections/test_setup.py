@@ -1,0 +1,87 @@
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from conftest import MakeContext
+from fixtures import expected_failure, make_student
+from rag_tester.core.models import CheckResult, Status
+from rag_tester.sections.setup import make_rules, readme_first_line_ok, setup
+
+
+def by_id(results: list[CheckResult]) -> dict[str, CheckResult]:
+    found = {result.id: result for result in results}
+    assert len(found) == len(results), "check ids must be unique"
+    return found
+
+
+def test_correct_project_passes_everything(make_context: MakeContext) -> None:
+    context = make_context()
+    results = by_id(list(setup(context)))
+    problems = {r.id: r.found for r in results.values() if r.status != Status.PASS}
+    assert problems == {}
+    assert len(results) == 16
+    context.ws.activate("full")
+    assert (context.ws.corpus / "README.md").is_file()
+
+
+@pytest.mark.parametrize("variant", ["missing_make_rule", "missing_model", "no_fire"])
+def test_variant_is_caught(make_context: MakeContext, variant: str) -> None:
+    results = by_id(list(setup(make_context(variant))))
+    check, status = expected_failure(variant)
+    assert results[check].status == status
+    assert [r.id for r in results.values() if r.status == Status.FAIL] == [check]
+
+
+def test_unusable_project_gives_one_clear_failure(
+    make_context: MakeContext, tmp_path: Path
+) -> None:
+    folder = tmp_path / "plain"
+    folder.mkdir()
+    (result,) = setup(make_context(project=folder))
+    assert (result.id, result.status) == ("setup.project", Status.FAIL)
+    assert "commit" in result.found
+
+
+def test_warnings_do_not_fail(make_context: MakeContext, tmp_path: Path) -> None:
+    project = make_student(tmp_path / "other")
+    (project / "note.txt").write_text("")
+    engine = project / "src/engine.py"
+    engine.write_text(engine.read_text().replace("BM25", "my own ranking"))
+    commit = ["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-qam", "x"]
+    subprocess.run(commit, cwd=project, check=True)
+    results = by_id(list(setup(make_context(project=project))))
+    assert results["setup.uncommitted"].status == Status.WARN
+    assert "note.txt" in results["setup.uncommitted"].found
+    assert results["setup.lexical"].status == Status.WARN
+
+
+def test_failed_install_stops_the_section(make_context: MakeContext, tmp_path: Path) -> None:
+    project = make_student(tmp_path / "other")
+    (project / "pyproject.toml").write_text("not toml [")
+    commit = ["git", "-c", "user.name=x", "-c", "user.email=x@example.com", "commit", "-qam", "x"]
+    subprocess.run(commit, cwd=project, check=True)
+    results = by_id(list(setup(make_context(project=project))))
+    assert results["setup.install"].status == Status.FAIL
+    assert results["setup.install"].command == ["uv", "sync"]
+    assert "setup.lint" not in results
+
+
+@pytest.mark.parametrize(
+    ("line", "ok"),
+    [
+        ("*This project has been created as part of the 42 curriculum by a, b.*", True),
+        ("_This project has been created as part of the 42 curriculum by a_", True),
+        ("This project has been created as part of the 42 curriculum by a.", False),
+        ("**This project has been created as part of the 42 curriculum by a.**", False),
+        ("# RAG", False),
+        ("", False),
+    ],
+)
+def test_readme_first_line(line: str, ok: bool) -> None:
+    assert readme_first_line_ok(line + "\n\ntext") is ok
+
+
+def test_make_rules() -> None:
+    text = "CC := x\ninstall run: dep\n\techo a:b\n.PHONY: all\nlint:: x\nFLAGS=a:b\n"
+    assert make_rules(text) == {"install", "run", ".PHONY", "lint"}

@@ -1,0 +1,86 @@
+"""Finds 42's files and picks the small slice of the corpus."""
+
+import os
+from collections.abc import Iterator, Sequence
+from pathlib import Path
+
+from pydantic import BaseModel
+
+from rag_tester.core.seeds import rng_for
+
+CORPUS_NAME = "vllm-0.10.1"
+MOULINETTES = ("moulinette-ubuntu", "moulinette")
+SUFFIXES = frozenset({".py", ".md"})
+SKIPPED_FOLDERS = frozenset(
+    {".git", ".venv", "venv", "node_modules", "__pycache__", ".mypy_cache", "output", "processed"}
+)
+DATASETS = {
+    ("UnansweredQuestions", "dataset_docs_public.json"): "docs_unanswered",
+    ("AnsweredQuestions", "dataset_docs_public.json"): "docs_answered",
+    ("UnansweredQuestions", "dataset_code_public.json"): "code_unanswered",
+    ("AnsweredQuestions", "dataset_code_public.json"): "code_answered",
+}
+
+
+class DataFiles(BaseModel):
+    """Files that 42 hands out. None means not found."""
+
+    corpus: Path | None = None
+    docs_unanswered: Path | None = None
+    docs_answered: Path | None = None
+    code_unanswered: Path | None = None
+    code_answered: Path | None = None
+    moulinette: Path | None = None
+
+
+def _walk(root: Path) -> Iterator[tuple[Path, list[str], list[str]]]:
+    """Walk a folder through links, but never twice into the same place."""
+    seen: set[str] = set()
+    for folder, folders, files in os.walk(root, followlinks=True):
+        real = os.path.realpath(folder)
+        if real in seen:
+            folders.clear()
+            continue
+        seen.add(real)
+        folders[:] = sorted(name for name in folders if name not in SKIPPED_FOLDERS)
+        yield Path(folder), folders, sorted(files)
+
+
+def corpus_files(corpus: Path) -> list[Path]:
+    """Return all Python and Markdown files, relative to the corpus."""
+    return sorted(
+        path.relative_to(corpus)
+        for path in corpus.rglob("*")
+        if path.suffix in SUFFIXES and path.is_file()
+    )
+
+
+def _find_in(root: Path) -> dict[str, Path]:
+    found: dict[str, Path] = {}
+    for folder, folders, files in _walk(root):
+        if folder.name == CORPUS_NAME:
+            folders.clear()
+            if corpus_files(folder):
+                found.setdefault("corpus", folder)
+            continue
+        for name in files:
+            field = DATASETS.get((folder.name, name))
+            if field is not None:
+                found.setdefault(field, folder / name)
+            elif name in MOULINETTES:
+                found.setdefault("moulinette", folder / name)
+    return found
+
+
+def find_data(roots: Sequence[Path]) -> DataFiles:
+    """Look for 42's files by name; earlier folders win."""
+    found: dict[str, Path] = {}
+    for root in roots:
+        found = _find_in(root) | found
+    return DataFiles.model_validate(found)
+
+
+def slice_files(corpus: Path, seed: int, count: int = 300) -> list[Path]:
+    """Pick files for quick indexing from the folders every project should index."""
+    files = [path for path in corpus_files(corpus) if path.parts[0] in ("docs", "vllm")]
+    return sorted(rng_for(seed, "slice").sample(files, min(count, len(files))))

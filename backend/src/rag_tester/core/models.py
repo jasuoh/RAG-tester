@@ -1,6 +1,7 @@
 """Results that every check produces."""
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field, JsonValue
 
@@ -53,3 +54,10 @@ class CheckResult(BaseModel):
     output: str = ""
     duration_s: float = 0.0
     details: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class Event(BaseModel):
+    """Something the live page shows."""
+
+    kind: Literal["section", "check", "output", "timing", "progress", "state"]
+    payload: dict[str, JsonValue] = Field(default_factory=dict)

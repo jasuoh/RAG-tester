@@ -19,6 +19,7 @@ uv run mypy src tests
 ## Layout
 
 - `backend/src/rag_tester/core`: models, verdict, running student projects
+- `backend/src/rag_tester/sections`: one file per part of a rehearsal
 - `backend/tests`: mirrors the package
 - `fixtures/student`: a correct fake project; `fixtures/variants.toml` breaks it in
   one way per entry and names the check that must notice
