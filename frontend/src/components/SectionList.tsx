@@ -35,6 +35,7 @@ export function sectionNote(checks: Check[]): string {
   const problems = checks.filter((check) => check.status === "fail" || check.status === "warn");
   if (problems.length === 1) return problems[0]!.title;
   if (problems.length > 1) return count(problems.length, "problem");
+  if (checks.every((check) => check.status === "skipped")) return "Not run";
   return `${count(checks.filter((check) => check.status === "pass").length, "check")} passed`;
 }
 

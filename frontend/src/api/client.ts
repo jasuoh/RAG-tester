@@ -3,7 +3,8 @@ import type { components } from "./schema";
 
 type Schemas = components["schemas"];
 export type Project = Schemas["ProjectView"];
-export type RunSummary = Schemas["RunSummary"];
+export type RunSummary = Omit<Schemas["RunWithNumbers"], "numbers">;
+export type RunWithNumbers = Schemas["RunWithNumbers"];
 export type RunView = Schemas["RunView"];
 export type StartRun = Schemas["StartRun"];
 export type Check = Schemas["CheckResult"];
@@ -36,7 +37,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
 export const useProject = () =>
   useQuery({ queryKey: ["project"], queryFn: () => call<Project>("/project"), refetchInterval: 15_000 });
 
-export const useRuns = () => useQuery({ queryKey: ["runs"], queryFn: () => call<RunSummary[]>("/runs") });
+export const useRuns = () => useQuery({ queryKey: ["runs"], queryFn: () => call<RunWithNumbers[]>("/runs") });
 
 export const useRun = (id: number) =>
   useQuery({ queryKey: ["run", id], queryFn: () => call<RunView>(`/runs/${id}`), enabled: id > 0 });

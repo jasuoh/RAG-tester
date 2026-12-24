@@ -4,7 +4,7 @@ import { Settings } from "./Settings";
 
 export function Panel({ title, className = "", children }: { title?: string; className?: string; children: ReactNode }) {
   return (
-    <section className={`glass px-6 py-6 ${className}`}>
+    <section aria-label={title} className={`glass px-6 py-6 ${className}`}>
       {title && <h2 className="mb-2.5 text-lg font-semibold">{title}</h2>}
       {children}
     </section>

@@ -140,6 +140,9 @@ in this folder only shows the first idea.
 - **Bar:** stays at the top. In a report it shows the verdict and the five numbers once
   they are scrolled away, and the list of sections stays beside the checks.
 - **Live page:** a click on a section shows what it has found so far.
+- **History and comparison:** the five main numbers per run, a small curve for each once
+  a project has two finished runs, and bars for before and after. An arrow and a word say
+  better, worse or same; times within 10 % count as the same.
 - **Particles:** a slowly turning ball. Its 20 large dots are the planted facts and
   change color when found or missed, and every finished check sends a wave through it. It is large only on the live page.
 - **Mouse:** the glass edges near the mouse shine a little, and it tilts and spins the ball,

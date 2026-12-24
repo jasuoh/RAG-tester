@@ -272,8 +272,8 @@ export interface components {
         };
         /** Comparison */
         Comparison: {
-            a: components["schemas"]["RunSummary"];
-            b: components["schemas"]["RunSummary"];
+            a: components["schemas"]["RunWithNumbers"];
+            b: components["schemas"]["RunWithNumbers"];
             changes: components["schemas"]["Changes"];
         };
         /** HTTPValidationError */
@@ -317,6 +317,8 @@ export interface components {
         Mode: "quick" | "full";
         /** Number */
         Number: {
+            /** Id */
+            id: string;
             /** Title */
             title: string;
             /** Before */
@@ -361,31 +363,6 @@ export interface components {
          * @enum {string}
          */
         RunState: "queued" | "running" | "finished" | "cancelled" | "interrupted";
-        /** RunSummary */
-        RunSummary: {
-            /** Id */
-            id: number;
-            /** Project Name */
-            project_name: string;
-            state: components["schemas"]["RunState"];
-            verdict: components["schemas"]["Verdict"] | null;
-            /** Reason */
-            reason: string | null;
-            mode: components["schemas"]["Mode"];
-            /** Seed */
-            seed: number;
-            /** Commit */
-            commit: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Started At */
-            started_at: string | null;
-            /** Finished At */
-            finished_at: string | null;
-        };
         /** RunView */
         RunView: {
             /** Id */
@@ -423,6 +400,36 @@ export interface components {
             expected_s: {
                 [key: string]: number;
             };
+        };
+        /** RunWithNumbers */
+        RunWithNumbers: {
+            /** Id */
+            id: number;
+            /** Project Name */
+            project_name: string;
+            state: components["schemas"]["RunState"];
+            verdict: components["schemas"]["Verdict"] | null;
+            /** Reason */
+            reason: string | null;
+            mode: components["schemas"]["Mode"];
+            /** Seed */
+            seed: number;
+            /** Commit */
+            commit: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Numbers
+             * @description The checks behind the five main numbers.
+             */
+            numbers: components["schemas"]["CheckResult"][];
         };
         /** SearchBonus */
         SearchBonus: {
@@ -645,7 +652,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunSummary"][];
+                    "application/json": components["schemas"]["RunWithNumbers"][];
                 };
             };
         };

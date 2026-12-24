@@ -61,7 +61,7 @@ function LastRun({ runs }: { runs: RunSummary[] }) {
         Last result: {runName(last)}
       </h2>
       <div className="-mx-4">
-        <Scores checks={run.data?.checks ?? []} columns="sm:grid-cols-2 2xl:grid-cols-3" onSelect={() => navigate(`/runs/${last.id}`)} />
+        <Scores checks={run.data?.checks ?? []} columns="2xl:grid-cols-3" onSelect={() => navigate(`/runs/${last.id}`)} />
       </div>
     </section>
   );
@@ -98,7 +98,7 @@ function ProjectHead({ project, busy }: { project: Project; busy: boolean }) {
           </p>
         )}
       </div>
-      <div className="-my-2 hidden size-[190px] shrink-0 sm:block 2xl:size-[290px]">
+      <div className="-my-2 hidden size-[190px] shrink-0 sm:block xl:size-[150px] 2xl:size-[290px]">
         <FactBall facts={HIDDEN} paused={busy} />
       </div>
     </div>

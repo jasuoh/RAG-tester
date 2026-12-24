@@ -7,7 +7,7 @@ import { History } from "../src/pages/History";
 
 const run = (id: number, more: object = {}) => ({
   id, project_name: "rag", state: "finished", verdict: "ready", reason: null, mode: "quick", seed: 7, commit: "abcdef0123",
-  created_at: "2026-01-01T10:00:00Z", started_at: "2026-01-01T10:00:00Z", finished_at: "2026-01-01T10:09:00Z", ...more,
+  created_at: "2026-01-01T10:00:00Z", started_at: "2026-01-01T10:00:00Z", finished_at: "2026-01-01T10:09:00Z", numbers: [], ...more,
 });
 
 const show = (page: React.ReactNode, answer: unknown) => {
@@ -37,10 +37,42 @@ test("a comparison shows what changed", async () => {
   show(<Compare a={2} b={3} />, {
     a: run(2, { verdict: "not_ready" }),
     b: run(3),
-    changes: { better: [change], worse: [], unchanged: 41, only_one: 2, numbers: [{ title: "Indexing is fast enough", before: "90 seconds", after: "70 seconds" }] },
+    changes: { better: [change], worse: [], unchanged: 41, only_one: 2, numbers: [{ id: "planted.reworded", title: "Other words", before: "90 seconds", after: "70 seconds" }] },
   });
   expect(await screen.findByText("Everything is committed")).toBeTruthy();
   expect(screen.getByText("Nothing got worse.")).toBeTruthy();
   expect(screen.getByText("70 seconds")).toBeTruthy();
   expect(screen.getByText(/41 checks/)).toBeTruthy();
+});
+
+const docs = (value: number, status = "pass") => ({ id: "public.recall_docs", section: "public", title: "Docs", status, details: { recall: { "5": value }, bar: 0.8 } });
+
+test("the history shows how the numbers develop", async () => {
+  show(<History />, [
+    run(3, { numbers: [docs(0.83)] }),
+    run(2, { state: "cancelled", verdict: null }),
+    run(1, { numbers: [docs(0.71, "fail")] }),
+  ]);
+  const trend = await screen.findByRole("region", { name: "Your progress" });
+  expect(trend.textContent).toContain("83.0%");
+  expect(trend.textContent).toContain("Better");
+  expect(screen.getByRole("link", { name: /71.0%/ }).getAttribute("href")).toBe("/runs/1");
+});
+
+test("runs of another project are not part of the progress", async () => {
+  show(<History />, [run(2, { numbers: [docs(0.83)] }), run(1, { project_name: "another", numbers: [docs(0.71)] })]);
+  expect(await screen.findByRole("link", { name: /71.0%/ })).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Your progress" })).toBeNull();
+});
+
+test("a comparison says which numbers got better", async () => {
+  show(<Compare a={1} b={2} />, {
+    a: run(1, { numbers: [docs(0.83)] }),
+    b: run(2, { numbers: [docs(0.71, "fail")] }),
+    changes: { better: [], worse: [], unchanged: 1, only_one: 0, numbers: [{ id: "public.recall_docs", title: "Docs", before: "83.0%", after: "71.0%" }] },
+  });
+  const numbers = await screen.findByRole("region", { name: "Numbers" });
+  expect(numbers.textContent).toMatch(/Recall@5 in docs.*Worse/);
+  expect(numbers.querySelectorAll(".tube")).toHaveLength(2);
+  expect(screen.queryByRole("table")).toBeNull();
 });

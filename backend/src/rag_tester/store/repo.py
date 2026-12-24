@@ -1,7 +1,7 @@
 """Stores runs, results and events in one SQLite file shared by app and worker."""
 
 import fcntl
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -322,6 +322,15 @@ class Repo:
                 select(CheckRow).where(CheckRow.run_id == run_id).order_by(CheckRow.id)
             )
             return [CheckResult.model_validate(row.payload) for row in rows]
+
+    def checks_of_all_runs(self, ids: Sequence[str]) -> dict[int, list[CheckResult]]:
+        """Return only the checks with these ids, by run."""
+        found: dict[int, list[CheckResult]] = {}
+        with self._session() as session:
+            wanted = CheckRow.payload["id"].as_string().in_(ids)
+            for row in session.scalars(select(CheckRow).where(wanted).order_by(CheckRow.id)):
+                found.setdefault(row.run_id, []).append(CheckResult.model_validate(row.payload))
+        return found
 
     def sections(self, run_id: int) -> list[SectionState]:
         with self._session() as session:

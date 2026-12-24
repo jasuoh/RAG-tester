@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { type RunSummary, useRuns } from "../api/client";
+import { type RunWithNumbers, useRuns } from "../api/client";
+import { Progress } from "../components/Progress";
+import { scores } from "../components/Scores";
 import { StatusIcon } from "../components/StatusIcon";
 import { Page, Panel, Problem } from "../components/ui";
 import { day, MODE_NAMES, runName, runStatus } from "../words";
 
 const LINK = "rounded-full bg-button text-button-ink px-5 py-2.5 text-[15px] font-semibold";
 
-function Row({ run, picked, onPick }: { run: RunSummary; picked: boolean; onPick: () => void }) {
+const COLUMNS = ["Docs", "Code", "Facts", "Index", "Search"];
+
+function Row({ run, picked, onPick }: { run: RunWithNumbers; picked: boolean; onPick: () => void }) {
+  const numbers = scores(run.numbers);
   return (
     <li className="grid grid-cols-[34px_minmax(0,1fr)] items-center">
       {run.state === "finished" ? (
@@ -17,23 +22,39 @@ function Row({ run, picked, onPick }: { run: RunSummary; picked: boolean; onPick
       )}
       <Link
         href={`/runs/${run.id}`}
-        className="grid grid-cols-[30px_minmax(0,1fr)] rounded-xl px-3 py-2.5 hover:bg-selected sm:grid-cols-[30px_170px_minmax(0,1fr)_auto] sm:gap-x-2 xl:grid-cols-[30px_minmax(0,1.3fr)_minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_130px]"
+        className="grid grid-cols-[30px_minmax(0,1fr)] items-center gap-y-2 rounded-xl px-3 py-3 hover:bg-selected lg:grid-cols-[30px_minmax(0,1fr)_minmax(0,1.3fr)] 2xl:grid-cols-[30px_minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-x-2"
       >
-        <StatusIcon status={runStatus(run)} />
-        <b className="font-semibold">{runName(run)}</b>
-        <span className="col-start-2 min-w-0 break-words text-mute sm:col-start-auto xl:contents">
-          {[
-            run.project_name,
-            MODE_NAMES[run.mode],
-            run.commit ? `commit ${run.commit.slice(0, 7)}` : "",
-            `seed ${run.seed}`,
-          ].filter(Boolean).map((text, i) => (
-            <span key={i} className={`not-first:before:content-[',_'] xl:text-mute xl:before:!content-none`}>
-              {text}
-            </span>
-          ))}
+        <span className="self-start">
+          <StatusIcon status={runStatus(run)} />
         </span>
-        <span className="col-start-2 text-mute sm:col-start-auto">{day(run.created_at)}</span>
+        <span className="min-w-0">
+          <b className="font-semibold">{runName(run)}</b>
+          <span className="block text-[14.5px] break-words text-mute">
+            {[day(run.created_at), run.project_name, MODE_NAMES[run.mode], run.commit ? `commit ${run.commit.slice(0, 7)}` : "", `seed ${run.seed}`].filter(Boolean).join(", ")}
+          </span>
+        </span>
+        {numbers.length > 0 && (
+          <span className="col-start-2 grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-x-2 gap-y-2 lg:col-start-3 lg:grid-cols-5">
+            {COLUMNS.map((name) => {
+              const score = numbers.find(({ short }) => short === name);
+              return score ? (
+                <span key={name} className="min-w-0">
+                  <span className="block text-[14.5px] text-mute">{name}</span>
+                  <span className="flex items-center gap-1.5 font-semibold tabular-nums">
+                    {score.value}
+                    {score.check.status !== "pass" && (
+                      <span className="-mt-[3px] origin-left scale-75">
+                        <StatusIcon status={score.check.status} />
+                      </span>
+                    )}
+                  </span>
+                </span>
+              ) : (
+                <span key={name} className="max-lg:hidden" />
+              );
+            })}
+          </span>
+        )}
       </Link>
     </li>
   );
@@ -59,6 +80,8 @@ export function History() {
         </Panel>
       )}
       {runs.data && runs.data.length > 0 && (
+        <div className="grid gap-6">
+        <Progress runs={runs.data} />
         <Panel>
           <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3">
             <p className="text-mute">Choose two finished runs to see what changed.</p>
@@ -74,6 +97,7 @@ export function History() {
             ))}
           </ul>
         </Panel>
+        </div>
       )}
     </Page>
   );

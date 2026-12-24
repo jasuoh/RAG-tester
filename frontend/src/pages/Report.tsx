@@ -154,10 +154,10 @@ export function Report({ run }: { run: RunView }) {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div ref={top} className="grid gap-6 lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <div ref={top} className="grid gap-6 lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <section className="glass flex items-center gap-6 px-6 py-6 md:px-9">
             <div className="mr-auto min-w-0">
-              <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{title}</h1>
+              <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px] xl:text-[42px] 2xl:text-[56px]">{title}</h1>
               <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
               <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 empty:hidden">
                 {failures.length > 0 && (
@@ -176,7 +176,7 @@ export function Report({ run }: { run: RunView }) {
               {run.state === "interrupted" && <Continue run={run} />}
             </div>
             {facts.length > 0 && (
-              <div className="hidden size-[170px] shrink-0 sm:block">
+              <div className="hidden size-[170px] shrink-0 sm:block xl:size-[120px] 2xl:size-[170px]">
                 <FactBall facts={facts} />
               </div>
             )}

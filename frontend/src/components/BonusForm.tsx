@@ -32,16 +32,21 @@ interface FieldProps {
   label: string;
   value: string;
   placeholder?: string;
+  /** A button beside the label. */
+  action?: ReactNode;
   onChange: (value: string) => void;
 }
 
-function Field({ label, value, placeholder, onChange }: FieldProps) {
+function Field({ label, value, placeholder, action, onChange }: FieldProps) {
   const id = useId();
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-[14.5px] text-mute">
-        {label}
-      </label>
+      <div className={`flex items-center justify-between gap-3 ${action ? "mb-1.5" : "mb-1"}`}>
+        <label htmlFor={id} className="text-[14.5px] text-mute">
+          {label}
+        </label>
+        {action}
+      </div>
       <input
         id={id}
         value={value}
@@ -66,19 +71,21 @@ function Switch({ label, text, on, onChange }: { label: string; text: string; on
 }
 
 /** One command with a button that runs it once. */
-function Tryable({ form, name, bonus, ready, children }: { form: Form; name: string; bonus: Bonus; ready: boolean; children: ReactNode }) {
+function Tryable({ form, name, bonus, ...field }: { form: Form; name: string; bonus: Bonus } & FieldProps) {
   const start = useStartTry();
   const tried = useTry(start.data?.id);
   const result = tried.data?.result;
   const busy = start.isPending || (start.data !== undefined && !result && !tried.error);
   return (
     <div className="grid gap-3">
-      <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-        {children}
-        <Button quiet disabled={!ready || busy} onClick={() => start.mutate({ bonus, form })} aria-label={`Try ${name}`}>
-          {busy ? "Trying" : "Try it"}
-        </Button>
-      </div>
+      <Field
+        {...field}
+        action={
+          <Button quiet className="px-3.5! py-1!" disabled={!field.value.trim() || busy} onClick={() => start.mutate({ bonus, form })} aria-label={`Try ${name}`}>
+            {busy ? "Trying" : "Try it"}
+          </Button>
+        }
+      />
       <div aria-live="polite" className="empty:hidden">
         {busy && <p className="text-mute">Installing and indexing a small part of the corpus first. This can take some minutes.</p>}
         {(start.error ?? tried.error) && <Problem>{(start.error ?? tried.error)!.message}</Problem>}
@@ -104,16 +111,10 @@ export function BonusForm({ bonus, onChange }: { bonus: Bonus; onChange: (bonus:
   const hybrid = bonus.hybrid?.search_args ?? "";
   return (
     <div className="grid gap-6">
-      <Tryable form="semantic" name="semantic search" bonus={bonus} ready={semantic.trim() !== ""}>
-        <Field label="Semantic search arguments" placeholder="For example --method semantic" value={semantic} onChange={(search_args) => onChange({ ...bonus, semantic: { search_args } })} />
-      </Tryable>
-      <Tryable form="hybrid" name="hybrid search" bonus={bonus} ready={hybrid.trim() !== ""}>
-        <Field label="Hybrid search arguments" placeholder="For example --method hybrid" value={hybrid} onChange={(search_args) => onChange({ ...bonus, hybrid: { search_args } })} />
-      </Tryable>
+      <Tryable form="semantic" name="semantic search" bonus={bonus} label="Semantic search arguments" placeholder="For example --method semantic" value={semantic} onChange={(search_args) => onChange({ ...bonus, semantic: { search_args } })} />
+      <Tryable form="hybrid" name="hybrid search" bonus={bonus} label="Hybrid search arguments" placeholder="For example --method hybrid" value={hybrid} onChange={(search_args) => onChange({ ...bonus, hybrid: { search_args } })} />
       <div className="grid gap-3">
-        <Tryable form="http" name="HTTP API" bonus={bonus} ready={(http.command ?? "").trim() !== ""}>
-          <Field label="HTTP API command" placeholder="For example serve --port {port}" value={http.command ?? ""} onChange={(command) => setHttp({ command })} />
-        </Tryable>
+        <Tryable form="http" name="HTTP API" bonus={bonus} label="HTTP API command" placeholder="For example serve --port {port}" value={http.command ?? ""} onChange={(command) => setHttp({ command })} />
         {http.command && (
           <div className="grid gap-3 sm:grid-cols-4">
             <Field label="Search path" value={http.search_path ?? ""} onChange={(search_path) => setHttp({ search_path })} />
@@ -123,7 +124,7 @@ export function BonusForm({ bonus, onChange }: { bonus: Bonus; onChange: (bonus:
           </div>
         )}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
         <Switch label="Incremental indexing" text="index only handles changed files" on={bonus.incremental?.enabled ?? false} onChange={(enabled) => onChange({ ...bonus, incremental: { enabled } })} />
         <Switch label="Caching" text="Repeated questions are faster" on={bonus.caching?.enabled ?? false} onChange={(enabled) => onChange({ ...bonus, caching: { enabled } })} />
       </div>

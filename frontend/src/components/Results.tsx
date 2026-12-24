@@ -5,9 +5,9 @@ import { Panel } from "./ui";
 
 /** What finished last, or everything a chosen section has found so far. */
 export function Results({ checks, section, onLatest }: { checks: Check[]; section?: Section; onLatest: () => void }) {
-  const shown = section ? checks.filter((check) => check.section === section) : checks.slice(-8);
+  const shown = section ? checks.filter((check) => check.section === section) : checks.slice(-20);
   return (
-    <Panel className="xl:flex xl:min-h-0 xl:flex-[2] xl:flex-col">
+    <Panel className="xl:flex xl:min-h-0 xl:flex-[3] xl:flex-col">
       <div className="mb-2.5 flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-semibold">{section ? SECTION_NAMES[section] : "Latest results"}</h2>
         {section && (
@@ -16,7 +16,7 @@ export function Results({ checks, section, onLatest }: { checks: Check[]; sectio
           </button>
         )}
       </div>
-      <ul key={section} className={section ? "max-h-80 overflow-y-auto xl:max-h-none xl:min-h-0" : "xl:min-h-0 xl:overflow-hidden"}>
+      <ul key={section} className="max-h-80 overflow-y-auto xl:max-h-none xl:min-h-0">
         {shown.toReversed().map((check) => (
           <li key={check.id} className="arrive grid grid-cols-[30px_1fr] py-1.5">
             <StatusIcon status={check.status} />

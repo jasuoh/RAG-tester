@@ -22,7 +22,7 @@ from rag_tester.core.estimate import expected_seconds
 from rag_tester.core.models import CheckResult, Mode, Section, Verdict
 from rag_tester.core.seeds import new_seed
 from rag_tester.core.workspace import ProjectError, describe_project
-from rag_tester.store.compare import Changes, compare
+from rag_tester.store.compare import MAIN, Changes, compare, main_numbers
 from rag_tester.store.repo import Repo, Run, RunState, SectionState, StateError
 
 if TYPE_CHECKING:
@@ -85,6 +85,10 @@ class RunSummary(BaseModel):
     finished_at: datetime | None
 
 
+class RunWithNumbers(RunSummary):
+    numbers: list[CheckResult] = Field(description="The checks behind the five main numbers.")
+
+
 class RunView(RunSummary):
     planned_sections: list[Section]
     sections: list[SectionState]
@@ -93,8 +97,8 @@ class RunView(RunSummary):
 
 
 class Comparison(BaseModel):
-    a: RunSummary
-    b: RunSummary
+    a: RunWithNumbers
+    b: RunWithNumbers
     changes: Changes
 
 
@@ -104,6 +108,10 @@ def _summary(run: Run) -> RunSummary:
     return RunSummary(
         **fields, project_name=config.project_name, mode=config.mode, seed=config.seed
     )
+
+
+def _with_numbers(run: Run, checks: list[CheckResult]) -> RunWithNumbers:
+    return RunWithNumbers(**_summary(run).model_dump(), numbers=main_numbers(checks))
 
 
 def data_roots(settings: "Settings") -> list[Path]:
@@ -200,10 +208,12 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
 
     @router.get("/compare")
     def compare_runs(a: int, b: int) -> Comparison:
+        before, after = existing(a), existing(b)
+        old, new = repo.checks(a), repo.checks(b)
         return Comparison(
-            a=_summary(existing(a)),
-            b=_summary(existing(b)),
-            changes=compare(repo.checks(a), repo.checks(b)),
+            a=_with_numbers(before, old),
+            b=_with_numbers(after, new),
+            changes=compare(old, new),
         )
 
     @router.post("/runs", status_code=status.HTTP_201_CREATED)
@@ -222,8 +232,9 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
 
     @router.get("/runs")
-    def runs() -> list[RunSummary]:
-        return [_summary(run) for run in repo.list_runs()]
+    def runs() -> list[RunWithNumbers]:
+        checks = repo.checks_of_all_runs(MAIN)
+        return [_with_numbers(run, checks.get(run.id, [])) for run in repo.list_runs()]
 
     @router.get("/runs/{run_id}")
     def run(run_id: int) -> RunView:

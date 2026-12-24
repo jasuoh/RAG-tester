@@ -147,3 +147,27 @@ def test_compare_two_runs(client: TestClient, repo: Repo) -> None:
     assert (body["a"]["id"], body["b"]["id"]) == (ids[0], ids[1])
     assert body["changes"]["unchanged"] == 0
     assert client.get("/api/compare?a=1&b=99").status_code == 404
+
+
+def test_list_and_comparison_carry_the_main_numbers(client: TestClient, repo: Repo) -> None:
+    run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
+    repo.claim_next()
+    recall = {"id": "public.recall_docs", "section": "public", "title": "Docs", "status": "pass"}
+    facts = {"id": "planted.exact", "section": "planted", "title": "Facts", "status": "pass"}
+    other = {"id": "setup.files", "section": "setup", "title": "Files", "status": "pass"}
+    details = {"recall": {"5": 0.83}, "bar": 0.8, "misses": ["long"]}
+    repo.add_event(run_id, Event(kind="check", payload={**recall, "details": details}))
+    found = {"facts": [{"state": "found", "text": "long"}]}
+    repo.add_event(run_id, Event(kind="check", payload={**facts, "output": "x", "details": found}))
+    repo.add_event(run_id, Event(kind="check", payload={**other}))
+    repo.finish(run_id, Verdict.READY)
+    listed = client.get("/api/runs").json()[0]["numbers"]
+    assert [number["id"] for number in listed] == ["public.recall_docs", "planted.exact"]
+    assert listed[0]["details"] == {"recall": {"5": 0.83}, "bar": 0.8}
+    assert listed[1]["details"] == {"facts": [{"state": "found"}]} and listed[1]["output"] == ""
+    body = client.get(f"/api/compare?a={run_id}&b={run_id}").json()
+    assert body["a"]["numbers"] == listed == body["b"]["numbers"]
+    assert [number["id"] for number in body["changes"]["numbers"]] == [
+        "public.recall_docs",
+        "planted.exact",
+    ]

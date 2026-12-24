@@ -1,18 +1,15 @@
 """Finds what changed between two runs."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from pydantic import BaseModel
 
 from rag_tester.core.models import CheckResult, Section, Status
 
 RANK = {Status.PASS: 0, Status.MANUAL: 0, Status.WARN: 1, Status.FAIL: 2}
+MAIN = ("public.recall_docs", "public.recall_code", "planted.exact", "index.time", "public.time")
 NUMBERS = (
-    "index.time",
-    "public.time",
-    "public.recall_docs",
-    "public.recall_code",
-    "planted.exact",
+    *MAIN,
     "planted.reworded",
     "open_data.squad",
     "open_data.cosqa",
@@ -33,6 +30,7 @@ class Change(BaseModel):
 
 
 class Number(BaseModel):
+    id: str
     title: str
     before: str
     after: str
@@ -46,6 +44,20 @@ class Changes(BaseModel):
     numbers: list[Number]
 
 
+def main_numbers(results: Iterable[CheckResult]) -> list[CheckResult]:
+    """Return the checks behind the five main numbers, with nothing but these numbers."""
+    found = []
+    for result in results:
+        if result.id not in MAIN:
+            continue
+        details = {k: v for k, v in result.details.items() if k in ("recall", "bar", "seconds")}
+        facts = result.details.get("facts")
+        if isinstance(facts, list):
+            details["facts"] = [{"state": f.get("state")} for f in facts if isinstance(f, dict)]
+        found.append(result.model_copy(update={"command": None, "output": "", "details": details}))
+    return found
+
+
 def compare(before: Sequence[CheckResult], after: Sequence[CheckResult]) -> Changes:
     """Compare checks by id. A skipped check says nothing, so it counts as missing."""
     old = {result.id: result for result in before if result.status in RANK}
@@ -56,7 +68,12 @@ def compare(before: Sequence[CheckResult], after: Sequence[CheckResult]) -> Chan
         unchanged=0,
         only_one=len(old.keys() ^ new.keys()),
         numbers=[
-            Number(title=new[id].title, before=old[id].found or "", after=new[id].found or "")
+            Number(
+                id=id,
+                title=new[id].title,
+                before=old[id].found or "",
+                after=new[id].found or "",
+            )
             for id in NUMBERS
             if id in old and id in new
         ],

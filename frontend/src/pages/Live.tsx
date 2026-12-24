@@ -114,7 +114,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
           </div>
         </section>
         <div className="flex min-h-0 flex-col gap-6">
-          <Panel title="Running now" className="flex min-h-0 flex-col xl:flex-[3]">
+          <Panel title="Running now" className="flex min-h-0 flex-col xl:flex-[2]">
             <CommandBox command={live.command} output={live.output} live tall />
             {cancel.error && <Problem>{cancel.error.message}</Problem>}
           </Panel>
