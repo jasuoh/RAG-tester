@@ -1,4 +1,4 @@
-import type { RunState, Section, Verdict } from "./api/client";
+import type { RunState, RunSummary, Section, Verdict } from "./api/client";
 
 export const SECTION_NAMES: Record<Section, string> = {
   setup: "Setup",
@@ -42,6 +42,18 @@ export function ago(date: string): string {
   if (minutes < 60) return `${count(minutes, "minute")} ago`;
   const hours = Math.round(minutes / 60);
   return hours < 24 ? `${count(hours, "hour")} ago` : `${count(Math.round(hours / 24), "day")} ago`;
+}
+
+/** "24 Dec, 18:42", in the student's own time. */
+export const day = (date: string) =>
+  new Date(date).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+export const runName = (run: RunSummary) => (run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]);
+
+export function runStatus(run: RunSummary) {
+  if (run.state === "queued" || run.state === "running") return "running";
+  if (run.verdict === "ready") return "pass";
+  return run.verdict === "not_ready" ? "fail" : "skipped";
 }
 
 export interface Reason {

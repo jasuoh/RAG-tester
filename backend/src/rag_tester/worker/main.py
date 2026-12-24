@@ -15,6 +15,7 @@ from rag_tester.core.engine import Cancelled, run_rehearsal, run_trial
 from rag_tester.core.models import Event
 from rag_tester.core.workspace import ProjectError
 from rag_tester.store.repo import Repo
+from rag_tester.store.reports import save_report
 
 POLL_S = 0.5
 OUTPUT_EVERY_S = 0.5
@@ -57,7 +58,7 @@ def _watch_for_cancel(
             return
 
 
-def work_once(repo: Repo) -> bool:
+def work_once(repo: Repo, reports: Path | None = None) -> bool:
     """Run the queued rehearsal or bonus command, if there is one."""
     run = repo.claim_next()
     if run is None:
@@ -80,10 +81,22 @@ def work_once(repo: Repo) -> bool:
             repo.interrupt(run.id, f"The tester had a problem: {error}")
     else:
         repo.finish(run.id, verdict)
+        if reports is not None:
+            _save(repo, run.id, reports)
     finally:
         stop.set()
         watcher.join()
+        # Continue makes a new copy, so this one only takes up space.
+        shutil.rmtree(run.config.work_dir, ignore_errors=True)
     return True
+
+
+def _save(repo: Repo, run_id: int, reports: Path) -> None:
+    """The result is already in the database, so a problem here must not stop anything."""
+    try:
+        save_report(repo, run_id, reports)
+    except OSError as error:
+        log.warning("The report could not be saved: %s", error)
 
 
 def _make_space(work_dir: Path) -> str:
@@ -111,10 +124,11 @@ def main() -> None:
     for stop in (signal.SIGTERM, signal.SIGINT):
         signal.signal(stop, lambda *_: sys.exit(0))
     repo = Repo.open(Path(os.environ["TESTER_DATABASE"]))
+    reports = Path(os.environ["TESTER_REPORTS"]) if "TESTER_REPORTS" in os.environ else None
     repo.mark_running_as_interrupted()
     log.info("Waiting for rehearsals")
     while True:
-        if not work_once(repo):
+        if not work_once(repo, reports):
             time.sleep(POLL_S)
 
 

@@ -26,7 +26,7 @@ def test_worker_runs_a_rehearsal(tmp_path: Path, config: RunConfig) -> None:
     run = repo.get_run(run_id)
     assert (run.state, run.verdict) == (RunState.FINISHED, Verdict.INCOMPLETE)
     assert run.commit is not None and len(run.commit) == 40
-    assert len(repo.checks(run_id)) == 16
+    assert len(repo.checks(run_id)) == 20
     assert CACHE.is_dir()
 
 
@@ -74,3 +74,19 @@ def test_cancel_from_another_process(tmp_path: Path, config: RunConfig) -> None:
     finally:
         worker.terminate()
         worker.wait()
+
+
+def test_report_is_saved_and_the_copy_deleted(tmp_path: Path, config: RunConfig) -> None:
+    repo = Repo.open(tmp_path / "tester.db")
+    repo.create_run(config)
+    assert work_once(repo, tmp_path / "reports")
+    assert len(list((tmp_path / "reports").glob("*.json"))) == 1
+    assert not config.work_dir.exists()
+
+
+def test_a_report_that_cannot_be_saved_changes_nothing(tmp_path: Path, config: RunConfig) -> None:
+    repo = Repo.open(tmp_path / "tester.db")
+    run_id = repo.create_run(config)
+    (tmp_path / "reports").write_text("a file")
+    assert work_once(repo, tmp_path / "reports")
+    assert repo.get_run(run_id).state == RunState.FINISHED

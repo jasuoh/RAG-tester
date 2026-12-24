@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { isActive, type Project, type Section, useProject, useRuns, useStart } from "../api/client";
 import { type Bonus, BonusForm, saveBonus, savedBonus } from "../components/BonusForm";
-import { StatusIcon } from "../components/StatusIcon";
+import { DataFiles } from "../components/DataFiles";
+import { Facts } from "../components/Facts";
 import { Button, Page, Panel, Problem } from "../components/ui";
-import { ago, count, SECTION_NAMES, STATE_NAMES, VERDICT_NAMES } from "../words";
+import { ago, count, runName, SECTION_NAMES } from "../words";
 
 const MODES = [
   { mode: "quick", name: "Quick", text: "About 10 minutes. The basics and common crashes." },
@@ -13,30 +14,6 @@ const MODES = [
 
 const SECTIONS = Object.keys(SECTION_NAMES) as Section[];
 const QUICK: Section[] = ["setup", "index", "public", "planted", "edge"];
-
-const FILES: { name: string; keys: string[]; missing: string }[] = [
-  { name: "vLLM 0.10.1", keys: ["corpus"], missing: "Not found" },
-  {
-    name: "Public questions",
-    keys: ["docs_unanswered", "docs_answered", "code_unanswered", "code_answered"],
-    missing: "Not all found, so the verdict stays incomplete",
-  },
-  { name: "Moulinette", keys: ["moulinette"], missing: "Not found, we calculate recall" },
-];
-
-function Facts({ items }: { items: { ok: boolean; name: string; text: string }[] }) {
-  return (
-    <ul>
-      {items.map(({ ok, name, text }) => (
-        <li key={name} className="grid grid-cols-[30px_1fr] py-2">
-          <StatusIcon status={ok ? "pass" : "warn"} />
-          <b className="font-semibold">{name}</b>
-          <span className="col-start-2 text-[14.5px] text-mute">{text}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function Credit({ href, children }: { href: string; children: string }) {
   return (
@@ -52,6 +29,7 @@ function gigabytes(bytes: number): string {
 
 function ProjectPanel({ project }: { project: Project }) {
   const changed = project.uncommitted ?? [];
+  const links = project.broken_links ?? [];
   return (
     <Panel title="Your project">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -70,6 +48,11 @@ function ProjectPanel({ project }: { project: Project }) {
       {changed.length > 0 && (
         <p className="mt-1.5 text-fact-ink" title={changed.join("\n")}>
           {count(changed.length, "file")} not committed. We test your last commit, like the defense does.
+        </p>
+      )}
+      {links.length > 0 && (
+        <p className="mt-1.5 text-fact-ink">
+          {links.length === 1 ? "This link leads" : "These links lead"} nowhere: {links.join(", ")}. Was goinfre cleaned?
         </p>
       )}
     </Panel>
@@ -180,12 +163,7 @@ export function Start() {
           {view && (
             <>
               <Panel title="42 files">
-                <Facts
-                  items={FILES.map(({ name, keys, missing }) => {
-                    const ok = keys.every((key) => view.files[key]);
-                    return { ok, name, text: ok ? "Found" : missing };
-                  })}
-                />
+                <DataFiles files={view.files} />
               </Panel>
               <Panel title="Open data">
                 <p className="text-[14.5px] text-mute">
@@ -209,12 +187,15 @@ export function Start() {
                 {runs.data.slice(0, 6).map((run) => (
                   <li key={run.id}>
                     <Link href={`/runs/${run.id}`} className="-mx-3 flex justify-between gap-3 rounded-xl px-3 py-2 hover:bg-selected">
-                      <b className="font-semibold">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</b>
+                      <b className="font-semibold">{runName(run)}</b>
                       <span className="text-mute">{ago(run.created_at)}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
+              <Link href="/history" className="mt-2 inline-block underline underline-offset-2">
+                All runs
+              </Link>
             </Panel>
           )}
         </div>

@@ -10,8 +10,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from rag_tester.api.routes import make_router
+from rag_tester.api.routes import make_config, make_router
 from rag_tester.store.repo import Repo
+from rag_tester.store.reports import load_reports
 
 GIGABYTE = 1_000_000_000
 READING = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -25,6 +26,7 @@ class Settings(BaseModel):
     data: Path | None = None
     storage: Path
     page: Path
+    reports: Path | None = None
     needed_bytes: int = 9 * GIGABYTE
 
     @property
@@ -35,16 +37,21 @@ class Settings(BaseModel):
     def from_env(cls) -> "Settings":
         project = Path(os.environ["TESTER_PROJECT"])
         data = os.environ.get("TESTER_DATA")
+        reports = os.environ.get("TESTER_REPORTS")
         return cls(
             project=project,
             project_name=os.environ.get("TESTER_PROJECT_NAME") or project.name,
             data=Path(data) if data else None,
             storage=Path(os.environ["TESTER_STORAGE"]),
             page=Path(os.environ["TESTER_PAGE"]),
+            reports=Path(reports) if reports else None,
         )
 
 
 def create_app(settings: Settings) -> FastAPI:
+    repo = Repo.open(settings.database)
+    if settings.reports is not None:
+        load_reports(settings.reports, repo, make_config(settings, "work"))
     app = FastAPI(title="RAG tester", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -60,7 +67,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     # Added last, so it runs first: a foreign host name never counts as our own.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"])
-    app.include_router(make_router(settings, Repo.open(settings.database)), prefix="/api")
+    app.include_router(make_router(settings, repo), prefix="/api")
 
     assets = settings.page / "assets"
     if assets.is_dir():

@@ -14,7 +14,7 @@ def test_correct_project_passes_everything(make_context: MakeContext) -> None:
     results = by_id(list(setup(context)))
     problems = {r.id: r.found for r in results.values() if r.status != Status.PASS}
     assert problems == {}
-    assert len(results) == 16
+    assert len(results) == 20
     context.ws.activate("full")
     assert (context.ws.corpus / "README.md").is_file()
 
@@ -74,6 +74,20 @@ def test_failed_install_stops_the_section(make_context: MakeContext, tmp_path: P
 )
 def test_readme_first_line(line: str, ok: bool) -> None:
     assert readme_first_line_ok(line + "\n\ntext") is ok
+
+
+def test_weak_readme_only_warns(make_context: MakeContext) -> None:
+    context = make_context()
+    readme = context.config.project / "README.md"
+    text = readme.read_text().replace("AI was used to write this fixture.", "")
+    readme.write_text(text.replace("above 0.80", "good"))
+    git = ["git", "-c", "user.name=x", "-c", "user.email=x@example.com"]
+    subprocess.run([*git, "commit", "-qam", "README"], cwd=context.config.project, check=True)
+    results = by_id(list(setup(context)))
+    assert {r.id: r.status for r in results.values() if r.status != Status.PASS} == {
+        "setup.readme_ai": Status.WARN,
+        "setup.readme_recall": Status.WARN,
+    }
 
 
 def test_make_rules() -> None:

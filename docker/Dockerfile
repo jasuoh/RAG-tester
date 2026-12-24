@@ -27,4 +27,5 @@ ENV PATH=/tester/app/.venv/bin:$PATH \
     TESTER_DATA=/tester/data \
     TESTER_STORAGE=/tester/storage \
     TESTER_DATABASE=/tester/storage/database/tester.db \
+    TESTER_REPORTS=/tester/reports \
     TESTER_PAGE=/tester/page

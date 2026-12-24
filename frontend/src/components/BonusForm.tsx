@@ -105,14 +105,14 @@ export function BonusForm({ bonus, onChange }: { bonus: Bonus; onChange: (bonus:
   return (
     <div className="grid gap-6">
       <Tryable form="semantic" name="semantic search" bonus={bonus} ready={semantic.trim() !== ""}>
-        <Field label="Semantic search arguments" placeholder="--method semantic" value={semantic} onChange={(search_args) => onChange({ ...bonus, semantic: { search_args } })} />
+        <Field label="Semantic search arguments" placeholder="For example --method semantic" value={semantic} onChange={(search_args) => onChange({ ...bonus, semantic: { search_args } })} />
       </Tryable>
       <Tryable form="hybrid" name="hybrid search" bonus={bonus} ready={hybrid.trim() !== ""}>
-        <Field label="Hybrid search arguments" placeholder="--method hybrid" value={hybrid} onChange={(search_args) => onChange({ ...bonus, hybrid: { search_args } })} />
+        <Field label="Hybrid search arguments" placeholder="For example --method hybrid" value={hybrid} onChange={(search_args) => onChange({ ...bonus, hybrid: { search_args } })} />
       </Tryable>
       <div className="grid gap-3">
         <Tryable form="http" name="HTTP API" bonus={bonus} ready={(http.command ?? "").trim() !== ""}>
-          <Field label="HTTP API command" placeholder="serve --port {port}" value={http.command ?? ""} onChange={(command) => setHttp({ command })} />
+          <Field label="HTTP API command" placeholder="For example serve --port {port}" value={http.command ?? ""} onChange={(command) => setHttp({ command })} />
         </Tryable>
         {http.command && (
           <div className="grid gap-3 sm:grid-cols-4">

@@ -6,19 +6,23 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import APIRouter, Header, HTTPException, Query, status
+from anyio.to_thread import run_sync
+from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from rag_tester.api.events import stream_events
+from rag_tester.api.uploads import TooLarge, UploadError, accept, receive
 from rag_tester.core.bonus import BonusConfig, BonusError, Form, Tried, load_bonus
 from rag_tester.core.context import RunConfig
-from rag_tester.core.corpus import DataFiles, find_data
+from rag_tester.core.corpus import DataFiles, broken_links, find_data
+from rag_tester.core.disk import is_disk_full
 from rag_tester.core.engine import CHANGED, plan_sections
 from rag_tester.core.estimate import expected_seconds
 from rag_tester.core.models import CheckResult, Mode, Section, Verdict
 from rag_tester.core.seeds import new_seed
 from rag_tester.core.workspace import ProjectError, describe_project
+from rag_tester.store.compare import Changes, compare
 from rag_tester.store.repo import Repo, Run, RunState, SectionState, StateError
 
 if TYPE_CHECKING:
@@ -39,6 +43,7 @@ class ProjectView(BaseModel):
     load: float = Field(description="Average load per processor; above 1 the PC is busy.")
     bonus: BonusConfig | None = Field(default=None, description="From rag-tester.toml.")
     bonus_problem: str | None = None
+    broken_links: list[str] = Field(default_factory=list)
 
 
 class StartTry(BaseModel):
@@ -62,8 +67,13 @@ class Started(BaseModel):
     id: int
 
 
+class Uploaded(BaseModel):
+    found: list[str]
+
+
 class RunSummary(BaseModel):
     id: int
+    project_name: str
     state: RunState
     verdict: Verdict | None
     reason: str | None
@@ -82,10 +92,45 @@ class RunView(RunSummary):
     expected_s: dict[Section, float] = Field(description="How long each section should take.")
 
 
+class Comparison(BaseModel):
+    a: RunSummary
+    b: RunSummary
+    changes: Changes
+
+
 def _summary(run: Run) -> RunSummary:
     config = run.config
     fields = run.model_dump(exclude={"config"})
-    return RunSummary(**fields, mode=config.mode, seed=config.seed)
+    return RunSummary(
+        **fields, project_name=config.project_name, mode=config.mode, seed=config.seed
+    )
+
+
+def data_roots(settings: "Settings") -> list[Path]:
+    roots = [settings.project, settings.data, settings.storage / "uploads"]
+    return [root for root in roots if root is not None]
+
+
+def make_config(
+    settings: "Settings",
+    folder: str,
+    bonus: BonusConfig | None = None,
+    mode: Mode = Mode.FULL,
+    seed: int | None = None,
+    sections: list[Section] | None = None,
+) -> RunConfig:
+    """Describe a run or a trial of the mounted project."""
+    return RunConfig(
+        project=settings.project,
+        project_name=settings.project_name,
+        data_roots=data_roots(settings),
+        work_dir=settings.storage / folder,
+        cache_dir=settings.storage / "cache",
+        seed=new_seed() if seed is None else seed,
+        mode=mode,
+        sections=plan_sections(mode, sections),
+        bonus=bonus or BonusConfig(),
+    )
 
 
 def make_router(settings: "Settings", repo: Repo) -> APIRouter:
@@ -95,10 +140,6 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
     def free_bytes() -> int:
         settings.storage.mkdir(parents=True, exist_ok=True)
         return shutil.disk_usage(settings.storage).free
-
-    def data_roots() -> list[Path]:
-        roots = [settings.project, settings.data, settings.storage / "uploads"]
-        return [root for root in roots if root is not None]
 
     def require_space() -> None:
         free, needed = free_bytes(), settings.needed_bytes
@@ -117,33 +158,16 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
                 GONE,
             ) from None
 
-    def config_for(
-        folder: str,
-        bonus: BonusConfig,
-        mode: Mode = Mode.FULL,
-        seed: int | None = None,
-        sections: list[Section] | None = None,
-    ) -> RunConfig:
-        return RunConfig(
-            project=settings.project,
-            data_roots=data_roots(),
-            work_dir=settings.storage / folder,
-            cache_dir=settings.storage / "cache",
-            seed=new_seed() if seed is None else seed,
-            mode=mode,
-            sections=plan_sections(mode, sections),
-            bonus=bonus,
-        )
-
     @router.get("/project")
     def project() -> ProjectView:
-        found = find_data(data_roots())
+        found = find_data(data_roots(settings))
         view = ProjectView(
             name=settings.project_name,
             files={name: getattr(found, name) is not None for name in DataFiles.model_fields},
             free_bytes=free_bytes(),
             needed_bytes=settings.needed_bytes,
             load=os.getloadavg()[0] / (os.cpu_count() or 1),
+            broken_links=broken_links(settings.project),
         )
         try:
             view.bonus = load_bonus(settings.project)
@@ -155,6 +179,33 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             return view.model_copy(update={"problem": str(error)})
         return view.model_copy(update=info.model_dump())
 
+    @router.put("/data/{name}")
+    async def upload(name: str, request: Request) -> Uploaded:
+        file = None
+        try:
+            file = await receive(request.stream(), name, scratch)
+            return Uploaded(found=await run_sync(accept, file, settings.storage / "uploads"))
+        except TooLarge as error:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(error)) from None
+        except UploadError as error:
+            raise HTTPException(422, str(error)) from None
+        except OSError as error:
+            if not is_disk_full(error):
+                raise
+            detail = "The disk is full. Free some space, then try again."
+            raise HTTPException(status.HTTP_507_INSUFFICIENT_STORAGE, detail) from None
+        finally:
+            if file is not None:
+                shutil.rmtree(file.parent, ignore_errors=True)
+
+    @router.get("/compare")
+    def compare_runs(a: int, b: int) -> Comparison:
+        return Comparison(
+            a=_summary(existing(a)),
+            b=_summary(existing(b)),
+            changes=compare(repo.checks(a), repo.checks(b)),
+        )
+
     @router.post("/runs", status_code=status.HTTP_201_CREATED)
     def start(body: StartRun) -> Started:
         try:
@@ -162,7 +213,7 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
         except ProjectError as error:
             raise HTTPException(422, str(error)) from None
         require_space()
-        config = config_for("work", body.bonus, body.mode, body.seed, body.sections)
+        config = make_config(settings, "work", body.bonus, body.mode, body.seed, body.sections)
         if not config.sections:
             raise HTTPException(422, "A quick rehearsal has none of these sections.")
         try:
@@ -178,7 +229,7 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
     def run(run_id: int) -> RunView:
         found = existing(run_id)
         config = found.config
-        last = repo.last_durations(config.project, config.mode)
+        last = repo.last_durations(config)
         return RunView(
             **_summary(found).model_dump(),
             planned_sections=config.sections,
@@ -213,7 +264,9 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
     @router.post("/try", status_code=status.HTTP_202_ACCEPTED)
     def try_bonus(body: StartTry) -> Started:
         try:
-            return Started(id=repo.create_trial(config_for("try", body.bonus), body.form))
+            return Started(
+                id=repo.create_trial(make_config(settings, "try", body.bonus), body.form)
+            )
         except StateError as error:
             raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from None
 

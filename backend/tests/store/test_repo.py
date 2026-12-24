@@ -135,15 +135,15 @@ def test_unknown_run(repo: Repo) -> None:
 
 
 def test_last_times_come_from_the_same_project_and_mode(repo: Repo, config: RunConfig) -> None:
-    assert repo.last_durations(config.project, Mode.QUICK) == {}
+    assert repo.last_durations(config) == {}
     run_id = repo.create_run(config)
     repo.claim_next()
     for name in (Section.SETUP, Section.EDGE):
         repo.add_event(run_id, section(name, "running"))
         repo.add_event(run_id, check(f"{name}.{'not_run' if name == Section.EDGE else 'a'}"))
         repo.add_event(run_id, section(name, "finished"))
-    assert repo.last_durations(config.project, Mode.QUICK) == {}
+    assert repo.last_durations(config) == {}
     repo.finish(run_id, Verdict.READY)
-    assert set(repo.last_durations(config.project, Mode.QUICK)) == {Section.SETUP}
-    assert repo.last_durations(config.project, Mode.FULL) == {}
-    assert repo.last_durations(config.project / "other", Mode.QUICK) == {}
+    assert set(repo.last_durations(config)) == {Section.SETUP}
+    assert repo.last_durations(config.model_copy(update={"mode": Mode.FULL})) == {}
+    assert repo.last_durations(config.model_copy(update={"project_name": "other"})) == {}

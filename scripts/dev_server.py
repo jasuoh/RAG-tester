@@ -76,6 +76,7 @@ def main() -> None:
             "TESTER_DATA": str(args.data or base / "files"),
             "TESTER_STORAGE": str(storage),
             "TESTER_DATABASE": str(storage / "database/tester.db"),
+            "TESTER_REPORTS": str(base / "reports"),
             "TESTER_PAGE": str(REPO / "frontend/dist"),
         }
         worker = Worker(env, args.pid_file)

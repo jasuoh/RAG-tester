@@ -7,6 +7,14 @@ from pathlib import Path
 from rag_tester.core.context import RunContext
 from rag_tester.core.models import CheckResult, Status
 from rag_tester.core.process import ended
+from rag_tester.core.readme import (
+    TOPICS,
+    ai_problem,
+    foreign_language,
+    recall_problem,
+    references_problem,
+    topic_problems,
+)
 from rag_tester.core.source import MODEL_FIELDS, ProjectSource
 from rag_tester.core.workspace import ProjectError
 
@@ -21,18 +29,6 @@ FIRST_LINE = re.compile(
 )
 RULE = re.compile(r"^([^\s#:=][^#:=]*):(?!=)", re.MULTILINE)
 LEXICAL = re.compile(r"bm[\W_]?25|okapi|tf[\W_]?idf|inverse[\W_]document", re.IGNORECASE)
-README_TOPICS = {
-    "Description": "description",
-    "Instructions": "instruction",
-    "Resources": "resource",
-    "System architecture": "architecture",
-    "Chunking strategy": "chunk",
-    "Retrieval method": "retriev",
-    "Performance analysis": "performance",
-    "Design decisions": "decision",
-    "Challenges faced": "challenge",
-    "Example usage": "usage|example",
-}
 
 
 def make_rules(makefile: str) -> set[str]:
@@ -96,6 +92,7 @@ def setup(ctx: RunContext) -> Iterator[CheckResult]:
         expected="exit code 0",
         found="It ended without an error" if lint.returncode == 0 else ended(lint),
     )
+    ctx.ensure_corpus()
     ctx.prepare_data()
 
 
@@ -225,17 +222,41 @@ def _readme(ctx: RunContext) -> Iterator[CheckResult]:
         expected="*This project has been created as part of the 42 curriculum by <login>.*",
         found="" if first_ok else readme.split("\n", 1)[0][:200] or "empty",
     )
-    headings = "\n".join(re.findall(r"^#+ .*$", readme, re.MULTILINE))
-    missing = [
-        topic
-        for topic, word in README_TOPICS.items()
-        if re.search(word, headings, re.IGNORECASE) is None
-    ]
-    yield ctx.result(
-        "setup.readme_sections",
-        "README covers all topics",
-        Status.WARN if missing else Status.PASS,
-        subject_ref="VIII",
-        expected=", ".join(README_TOPICS),
-        found=f"no heading found for: {', '.join(missing)}" if missing else "",
-    )
+    topics = topic_problems(readme)
+    language = foreign_language(readme)
+    checks = {
+        "sections": (
+            "README covers all topics",
+            ". ".join(topics),
+            f"A section for each of these: {', '.join(TOPICS)}",
+        ),
+        "references": (
+            "README lists references",
+            references_problem(readme),
+            "Documentation, articles or tutorials about the topic, in Resources",
+        ),
+        "ai": (
+            "README explains how AI was used",
+            ai_problem(readme),
+            "For which tasks and which parts of the project, in Resources",
+        ),
+        "recall": (
+            "README gives the recall scores",
+            recall_problem(readme),
+            "Your recall@k as numbers, in Performance analysis",
+        ),
+        "english": (
+            "README is in English",
+            f"It looks {language}" if language else None,
+            "The whole README in English",
+        ),
+    }
+    for name, (title, problem, expected) in checks.items():
+        yield ctx.result(
+            f"setup.readme_{name}",
+            title,
+            Status.WARN if problem else Status.PASS,
+            subject_ref="VIII",
+            expected=expected,
+            found=problem or "",
+        )

@@ -135,3 +135,15 @@ def test_only_the_sections_of_the_mode_are_planned(client: TestClient) -> None:
 def test_nothing_to_run_is_refused(client: TestClient) -> None:
     body = {"mode": "quick", "sections": ["bonus"]}
     assert client.post("/api/runs", json=body).status_code == 422
+
+
+def test_compare_two_runs(client: TestClient, repo: Repo) -> None:
+    ids = []
+    for _ in range(2):
+        ids.append(client.post("/api/runs", json={"mode": "quick"}).json()["id"])
+        repo.claim_next()
+        repo.finish(ids[-1], Verdict.READY)
+    body = client.get(f"/api/compare?a={ids[0]}&b={ids[1]}").json()
+    assert (body["a"]["id"], body["b"]["id"]) == (ids[0], ids[1])
+    assert body["changes"]["unchanged"] == 0
+    assert client.get("/api/compare?a=1&b=99").status_code == 404

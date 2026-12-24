@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from rag_tester.core.bonus import BonusConfig
 from rag_tester.core.corpus import DataFiles, find_data, slice_files, small_files
+from rag_tester.core.corpus_download import download_corpus
 from rag_tester.core.disk import DiskFull, says_disk_full
 from rag_tester.core.models import CheckResult, Event, Mode, Section, Status
 from rag_tester.core.process import CommandResult, run_command, student_env
@@ -21,6 +22,7 @@ class RunConfig(BaseModel):
     """What to test and how."""
 
     project: Path
+    project_name: str = ""
     data_roots: list[Path]
     work_dir: Path
     cache_dir: Path
@@ -70,6 +72,13 @@ class RunContext:
     def create_workspace(self) -> None:
         """Copy the project. Raises ProjectError if that is impossible."""
         self._ws = Workspace.create(self.config.project, self.config.work_dir)
+
+    def ensure_corpus(self) -> bool:
+        """Download the corpus if the student has no copy."""
+        if self.data.corpus is None:
+            self.emit(Event(kind="output", payload={"command": ["Downloading vLLM 0.10.1"]}))
+            self.data.corpus = download_corpus(self.config.cache_dir)
+        return self.data.corpus is not None
 
     def prepare_data(self, *names: str) -> None:
         """Put the corpus and datasets next to the project, in all sizes or only some."""

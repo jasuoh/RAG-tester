@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from rag_tester.core.bonus import Form, Tried
 from rag_tester.core.context import RunConfig
-from rag_tester.core.models import CheckResult, Event, Mode, Section, Verdict
+from rag_tester.core.models import CheckResult, Event, Section, Verdict
 from rag_tester.store.tables import CheckRow, EventRow, RunRow, SectionRow, TrialRow
 
 STOPPED = "The tester was stopped before the end, for example by a logout."
@@ -68,6 +68,11 @@ class Trial(BaseModel):
 
 class StoredEvent(Event):
     id: int
+
+
+def _kind(config: RunConfig) -> tuple[object, ...]:
+    """Runs of one kind take about the same time. In Docker all projects have one path."""
+    return config.project, config.project_name, config.mode
 
 
 def _now() -> datetime:
@@ -306,11 +311,32 @@ class Repo:
                 done[result.section].append(result)
         return done
 
-    def last_durations(self, project: Path, mode: Mode) -> dict[Section, float]:
+    def import_run(self, run: Run, sections: list[SectionState], checks: list[CheckResult]) -> bool:
+        """Add a run from a report, keeping its number if that is free.
+
+        Returns False if the run is already here.
+        """
+        with self._session() as session:
+            same = select(RunRow.id).where(RunRow.created_at == run.created_at)
+            if session.scalar(same.limit(1)) is not None:
+                return False
+            values = run.model_dump(exclude={"id", "config"})
+            row = RunRow(**values, config=run.config.model_dump(mode="json"))
+            if session.get(RunRow, run.id) is None:
+                row.id = run.id
+            session.add(row)
+            session.flush()
+            for item in sections:
+                session.add(SectionRow(run_id=row.id, **item.model_dump()))
+            for result in checks:
+                payload = result.model_dump(mode="json")
+                session.add(CheckRow(run_id=row.id, section=result.section, payload=payload))
+            return True
+
+    def last_durations(self, config: RunConfig) -> dict[Section, float]:
         """Return how long each section took in the project's last finished run of a mode."""
         for run in self.list_runs():
-            same = run.config.project == project and run.config.mode == mode
-            if not same or run.state != RunState.FINISHED:
+            if _kind(run.config) != _kind(config) or run.state != RunState.FINISHED:
                 continue
             skipped = {r.section for r in self.checks(run.id) if r.id.endswith(".not_run")}
             return {

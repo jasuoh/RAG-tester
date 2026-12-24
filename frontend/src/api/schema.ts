@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/data/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Upload */
+        put: operations["upload_api_data__name__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare Runs */
+        get: operations["compare_runs_api_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs": {
         parameters: {
             query?: never;
@@ -159,6 +193,36 @@ export interface components {
             http?: components["schemas"]["HttpBonus"];
         };
         /**
+         * Change
+         * @description One check in both runs.
+         */
+        Change: {
+            /** Id */
+            id: string;
+            section: components["schemas"]["Section"];
+            /** Title */
+            title: string;
+            before: components["schemas"]["Status"];
+            after: components["schemas"]["Status"];
+            /** Found Before */
+            found_before: string;
+            /** Found After */
+            found_after: string;
+        };
+        /** Changes */
+        Changes: {
+            /** Better */
+            better: components["schemas"]["Change"][];
+            /** Worse */
+            worse: components["schemas"]["Change"][];
+            /** Unchanged */
+            unchanged: number;
+            /** Only One */
+            only_one: number;
+            /** Numbers */
+            numbers: components["schemas"]["Number"][];
+        };
+        /**
          * CheckResult
          * @description Outcome of one check. `id` is stable between runs, such as `setup.models`.
          */
@@ -206,6 +270,12 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** Comparison */
+        Comparison: {
+            a: components["schemas"]["RunSummary"];
+            b: components["schemas"]["RunSummary"];
+            changes: components["schemas"]["Changes"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -245,6 +315,15 @@ export interface components {
          * @enum {string}
          */
         Mode: "quick" | "full";
+        /** Number */
+        Number: {
+            /** Title */
+            title: string;
+            /** Before */
+            before: string;
+            /** After */
+            after: string;
+        };
         /** ProjectView */
         ProjectView: {
             /** Name */
@@ -274,6 +353,8 @@ export interface components {
             bonus?: components["schemas"]["BonusConfig"] | null;
             /** Bonus Problem */
             bonus_problem?: string | null;
+            /** Broken Links */
+            broken_links?: string[];
         };
         /**
          * RunState
@@ -284,6 +365,8 @@ export interface components {
         RunSummary: {
             /** Id */
             id: number;
+            /** Project Name */
+            project_name: string;
             state: components["schemas"]["RunState"];
             verdict: components["schemas"]["Verdict"] | null;
             /** Reason */
@@ -307,6 +390,8 @@ export interface components {
         RunView: {
             /** Id */
             id: number;
+            /** Project Name */
+            project_name: string;
             state: components["schemas"]["RunState"];
             verdict: components["schemas"]["Verdict"] | null;
             /** Reason */
@@ -430,6 +515,11 @@ export interface components {
             state: components["schemas"]["RunState"];
             result: components["schemas"]["Tried"] | null;
         };
+        /** Uploaded */
+        Uploaded: {
+            /** Found */
+            found: string[];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -473,6 +563,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectView"];
+                };
+            };
+        };
+    };
+    upload_api_data__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Uploaded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_runs_api_compare_get: {
+        parameters: {
+            query: {
+                a: number;
+                b: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comparison"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

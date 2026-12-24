@@ -142,7 +142,7 @@ def restore(ctx: RunContext, done: Mapping[Section, list[CheckResult]]) -> None:
     ctx.create_workspace()
     if ctx.ws.commit != details.get("setup.project", {}).get("commit"):
         raise ProjectError(CHANGED)
-    if ctx.data.corpus is None:
+    if not ctx.ensure_corpus():
         raise ProjectError("The vLLM 0.10.1 corpus is gone. Add it, then continue.")
     installed = ctx.run("uv", "sync", timeout_s=INSTALL_LIMIT_S)
     if installed.returncode != 0:
@@ -182,7 +182,7 @@ def run_trial(config: RunConfig, form: Form) -> Tried:
                 output=installed.output,
                 problem=f"uv sync failed: {ended(installed)}",
             )
-        if ctx.data.corpus is None:
+        if not ctx.ensure_corpus():
             return Tried(ok=False, problem="The vLLM 0.10.1 corpus was not found.")
         ctx.prepare_data("small")
         return try_bonus(ctx, config.bonus, form)

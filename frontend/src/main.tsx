@@ -3,6 +3,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Route, Switch } from "wouter";
 import { Page, Problem } from "./components/ui";
+import { Compare } from "./pages/Compare";
+import { History } from "./pages/History";
 import { Run } from "./pages/Run";
 import { Start } from "./pages/Start";
 import { applySettings } from "./settings";
@@ -17,6 +19,8 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queries}>
       <Switch>
         <Route path="/" component={Start} />
+        <Route path="/history" component={History} />
+        <Route path="/compare/:a/:b">{({ a, b }) => <Compare a={Number(a)} b={Number(b)} />}</Route>
         <Route path="/runs/:id">{({ id }) => <Run key={id} id={Number(id)} />}</Route>
         <Route>
           <Page title="RAG rehearsal">

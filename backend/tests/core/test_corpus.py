@@ -1,7 +1,14 @@
+import hashlib
+import tarfile
 from pathlib import Path
 
+import pytest
+
+from conftest import MakeContext
 from fixtures import make_data
-from rag_tester.core.corpus import find_data, slice_files, small_files
+from rag_tester.core import corpus_download
+from rag_tester.core.corpus import corpus_files, find_data, slice_files, small_files
+from rag_tester.core.downloads import Download
 
 
 def test_finds_data_at_any_depth(tmp_path: Path) -> None:
@@ -80,3 +87,22 @@ def test_small_files_are_few_and_short(tmp_path: Path) -> None:
     assert len(files) == 40 and Path("docs/huge.md") not in files
     assert files == small_files(corpus, 7)
     assert {path.suffix for path in files} == {".md", ".py"}
+
+
+def test_missing_corpus_is_downloaded(
+    make_context: MakeContext, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    archive = tmp_path / "v0.10.1.tar.gz"
+    source = find_data([make_context().config.data_roots[0]]).corpus
+    with tarfile.open(archive, "w:gz") as tar:
+        tar.add(source, "vllm-0.10.1")  # type: ignore[arg-type]
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    pinned = Download(url=archive.as_uri(), sha256=digest)
+    monkeypatch.setattr(corpus_download, "CORPUS", pinned)
+    for _ in range(2):
+        found = corpus_download.download_corpus(tmp_path / "cache")
+        assert found is not None and corpus_files(found) == corpus_files(source)  # type: ignore[arg-type]
+
+
+def test_corpus_download_can_fail(tmp_path: Path) -> None:
+    assert corpus_download.download_corpus(tmp_path / "cache") is None

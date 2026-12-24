@@ -46,6 +46,24 @@ def _walk(root: Path) -> Iterator[tuple[Path, list[str], list[str]]]:
         yield Path(folder), folders, sorted(files)
 
 
+def broken_links(root: Path, depth: int = 4) -> list[str]:
+    """Return links that lead nowhere, such as data on a wiped goinfre."""
+    found = []
+    for folder, folders, files in os.walk(root):
+        here = Path(folder)
+        names = [*folders, *files]
+        found += [
+            str((here / name).relative_to(root)) for name in names if _leads_nowhere(here / name)
+        ]
+        deep = len(here.relative_to(root).parts) + 1 >= depth
+        folders[:] = [] if deep else [name for name in folders if name not in SKIPPED_FOLDERS]
+    return sorted(found)
+
+
+def _leads_nowhere(path: Path) -> bool:
+    return path.is_symlink() and not path.exists()
+
+
 def corpus_files(corpus: Path) -> list[Path]:
     """Return all Python and Markdown files, relative to the corpus."""
     return sorted(

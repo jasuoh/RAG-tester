@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from fixtures import make_data, make_student
 from rag_tester.api.main import Settings, create_app
-from rag_tester.core import grading
+from rag_tester.core import corpus_download, grading
 from rag_tester.core.context import RunConfig, RunContext
 from rag_tester.core.downloads import Download
 from rag_tester.core.models import CheckResult, Event, Mode
@@ -31,6 +31,8 @@ def by_id(results: Iterable[CheckResult]) -> dict[str, CheckResult]:
 @pytest.fixture(autouse=True)
 def offline(monkeypatch: pytest.MonkeyPatch) -> None:
     """Keep tests off the network."""
+    nowhere = Download(url="file:///nowhere.tar.gz", sha256="0" * 64)
+    monkeypatch.setattr(corpus_download, "CORPUS", nowhere)
     for name in ("SQUAD", "COSQA"):
         nowhere = Download(url="file:///nowhere.json", sha256="0" * 64)
         monkeypatch.setattr(open_data, name, nowhere)

@@ -65,10 +65,11 @@ def read_file[Model: BaseModel](path: Path, model: type[Model]) -> tuple[Model |
     except OSError as error:
         return None, [f"{path.name} cannot be read: {error.strerror}"]
     except ValidationError as error:
-        return None, [_explain(item["loc"], item["msg"]) for item in error.errors()[:5]]
+        return None, [explain(item["loc"], item["msg"]) for item in error.errors()[:5]]
 
 
-def _explain(place: tuple[int | str, ...], message: str) -> str:
+def explain(place: tuple[int | str, ...], message: str) -> str:
+    """Name the place in a JSON file where something is wrong."""
     where = ".".join(str(part) for part in place)
     return f"{where}: {message}" if where else message
 
