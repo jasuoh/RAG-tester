@@ -99,7 +99,7 @@ are estimates until measured on a campus PC.
 
 - The whole corpus is indexed at most twice in a Full run: once untouched, once
   with planted and open data added together. Everything else uses the small slice.
-- Indexing is stopped after 10 minutes; it has already failed at 5. If the first
+- Indexing is stopped after 10 minutes. If the first
   index was slower than 5 minutes, the second one uses the small slice too.
 - Mandatory sections run first, bonuses last.
 - Every finished check is saved at once. After a logout or restart the run shows
@@ -176,6 +176,31 @@ Contributors also get `make lint` and `make test`.
 - Bonus results are always shown. If the mandatory part fails they carry the
   note "would not be graded yet", as in subject chapter IX.
 
+### How strict
+
+| Result | What leads to it |
+|---|---|
+| Fail | Traceback, crash or hang; wrong JSON format; source over 2000 characters; `--max_chunk_size` without effect; recall below the bar; `uv sync` or lint fails; required file or Makefile rule missing; a required pydantic model missing; no Python Fire |
+| Warning | Recall less than 0.03 above the bar; time limits exceeded moderately (below); BM25 or TF-IDF, a progress bar, docstrings or a README section not found |
+| Own judgement | Answer quality; whether Python and Markdown use two different chunking strategies |
+| Not checked | Chunker design, extra commands, extra models |
+
+**Time depends on the PC, so time limits are lenient:**
+
+| | Pass | Warning | Fail |
+|---|---|---|---|
+| Index | up to 5 min | 5 to 10 min | over 10 min, stopped |
+| Search, 200 questions | up to 90 s | 90 to 180 s | over 180 s |
+
+The warning names the subject's limit and shows how busy the PC was.
+
+**Pydantic models.** The source is read, not imported. Each of the subject's eight
+models must exist by name somewhere under `src/`, derive from `BaseModel` directly
+or through another model, and have the subject's fields: `MinimalSource`,
+`UnansweredQuestion`, `AnsweredQuestion`, `RagDataset`, `MinimalSearchResults`,
+`MinimalAnswer`, `StudentSearchResults`, `StudentSearchResultsAndAnswer`. Extra
+fields and models are fine, since the subject allows them.
+
 ## The run
 
 ### 1. Setup
@@ -191,19 +216,18 @@ Contributors also get `make lint` and `make test`.
   wrong README first line; the project calling the moulinette.
 - Warn: no sign of BM25 or TF-IDF in the code or dependencies (the subject demands
   at least one, but a self-written version may be hard to recognise); README
-  sections not recognised; `fire`, `tqdm` or `pydantic` not among
-  dependencies; `Qwen/Qwen3-0.6B` not mentioned; large data files committed.
+  sections not recognised; no use of `tqdm` found; `Qwen/Qwen3-0.6B` not mentioned; large data files committed.
 
 ### 2. Index
 - Run `index --max_chunk_size 2000` on the untouched corpus from a clean state.
-  Fail above 5 minutes.
+  Pass, warn or fail by the time table above.
 - If it is too slow *and* models were downloaded meanwhile, clean and time again.
 - The report says timings depend on the machine.
 
 ### 3. Search
 - `search_dataset --k 10` on public docs and code questions, into output folders
   scoped as in the subject. The questions were never searched on this index, so
-  a query cache cannot help. Fail above 90 seconds per 200 questions (scaled).
+  a query cache cannot help. Judge the time by the table above, scaled to 200 questions.
 - Validate output: schema; every id once and question text unchanged; correct
   `k`; at most `k` sources; existing corpus paths, verbatim; ranges inside the
   file and 1 to 2000 characters long.
