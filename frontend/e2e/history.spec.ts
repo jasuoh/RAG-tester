@@ -3,10 +3,10 @@ import { expectNoSidewaysScroll, shot } from "./helpers";
 
 async function runSetup(page: Page) {
   await page.goto("/");
-  await page.getByText("Pick single sections").click();
+  await page.getByRole("button", { name: "Choose none" }).click();
   await page.getByRole("checkbox", { name: "Setup" }).check();
   await page.getByRole("button", { name: /^Start/ }).click();
-  await expect(page.getByRole("heading", { name: "Not complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Not complete", exact: true })).toBeVisible();
 }
 
 test("missing files are added and two runs compared", async ({ page }) => {

@@ -12,6 +12,18 @@ export const SECTION_NAMES: Record<Section, string> = {
   bonus: "Bonuses",
 };
 
+export const SECTION_TEXTS: Record<Section, string> = {
+  setup: "Files, README, uv sync and make lint",
+  index: "The whole corpus, with a stopwatch",
+  public: "42's own questions and your recall",
+  planted: "Made-up facts hidden in the corpus",
+  edge: "Odd input that must not crash",
+  answers: "Real answers, graded as a hint",
+  fuzz: "Random input until something breaks",
+  open_data: "Questions from SQuAD and CoSQA",
+  bonus: "Whatever you built beyond the subject",
+};
+
 export const VERDICT_NAMES: Record<Verdict, string> = {
   ready: "Ready",
   not_ready: "Not ready yet",

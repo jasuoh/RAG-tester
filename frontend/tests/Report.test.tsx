@@ -50,3 +50,14 @@ test("a finished run cannot be continued", () => {
   show({ ...run, state: "finished", verdict: "ready" });
   expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
 });
+
+test("details stand beside the list where there is room", async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("min-width"), addEventListener() {}, removeEventListener() {} }));
+  const checks = ["One", "Two"].map((title) => ({ id: title, title, section: "setup", status: "pass", found: `${title} was found` }));
+  show({ ...run, state: "finished", verdict: "ready", checks } as unknown as RunView);
+  expect(screen.getByRole("region", { name: "One" }).textContent).toContain("One was found");
+  await userEvent.click(screen.getByRole("button", { name: /Two/ }));
+  expect(screen.getByRole("region", { name: "Two" }).textContent).toContain("Two was found");
+  expect(screen.queryByText("One was found")).toBeNull();
+});

@@ -16,7 +16,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Button({ quiet, className = "", ...rest }: ButtonProps) {
-  const look = quiet ? "bg-selected text-ink" : "bg-button text-button-ink";
+  const look = quiet ? "bg-selected text-ink" : "silver-button";
   return <button type="button" className={`rounded-full px-5 py-2.5 text-[15px] font-semibold disabled:opacity-50 ${look} ${className}`} {...rest} />;
 }
 
@@ -24,8 +24,8 @@ export function Page({ note, actions, children }: { note?: string; actions?: Rea
   return (
     <>
       <div className="glow" />
-      <div className="mx-auto max-w-[1320px] px-3.5 pt-4 pb-14 md:px-8 md:pt-6">
-        <header className="relative z-10 flex flex-wrap items-center gap-x-3.5 gap-y-2 px-1 pb-5">
+      <div className="mx-auto max-w-[1880px] px-3.5 pt-4 pb-10 md:px-8 md:pt-5">
+        <header className="relative z-10 flex flex-wrap items-center gap-x-3.5 gap-y-2 px-1 pb-4">
           <Link href="/" className="text-[17px] font-semibold">
             Ragvex
           </Link>

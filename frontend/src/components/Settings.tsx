@@ -31,13 +31,13 @@ export function Settings() {
             <legend className="mb-1 font-semibold">Colours</legend>
             {THEMES.map(([value, name]) => (
               <label key={value} className="flex items-center gap-2.5 py-1">
-                <input type="radio" name="theme" className="size-4 accent-found" checked={theme === value} onChange={() => saveSettings({ theme: value })} />
+                <input type="radio" name="theme" className="size-4 accent-button" checked={theme === value} onChange={() => saveSettings({ theme: value })} />
                 {name}
               </label>
             ))}
           </fieldset>
           <label className="mt-2 flex items-center gap-2.5 py-1">
-            <input type="checkbox" aria-label="Effects" className="size-4 accent-found" checked={effects} onChange={(event) => saveSettings({ effects: event.target.checked })} />
+            <input type="checkbox" aria-label="Effects" className="size-4 accent-button" checked={effects} onChange={(event) => saveSettings({ effects: event.target.checked })} />
             <span>Glass and movement</span>
           </label>
         </div>

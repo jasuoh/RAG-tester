@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { CommandBox, shellCommand } from "../src/components/CommandBox";
@@ -71,4 +71,24 @@ test("missed questions say why", () => {
   expect(screen.getByText("Found, but only at place 7")).toBeTruthy();
   expect(screen.getByText("Right file, but another part of it")).toBeTruthy();
   expect(screen.getByText("Not in the best 5")).toBeTruthy();
+});
+
+test("a progress bar shows only its newest state", () => {
+  render(<CommandBox command={null} output={"start\n0%\r50%\r100%\ndone\r\n"} live />);
+  expect(screen.getByLabelText("Output").textContent).toBe("start\n100%\ndone\n");
+});
+
+test("the live output waits while somebody reads further up", async () => {
+  const { rerender } = render(<CommandBox command={["first"]} output="one" live />);
+  const box = screen.getByLabelText("Output");
+  Object.defineProperties(box, { scrollHeight: { value: 500 }, clientHeight: { value: 100 } });
+  box.scrollTop = 50;
+  fireEvent.scroll(box);
+  rerender(<CommandBox command={["second"]} output="two" live />);
+  expect([box.scrollTop, box.textContent]).toEqual([50, "one"]);
+  expect(screen.getByText("first")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Back to live" }));
+  expect([box.scrollTop, box.textContent]).toEqual([500, "two"]);
+  rerender(<CommandBox command={["second"]} output="two three" live />);
+  expect(box.textContent).toBe("two three");
 });

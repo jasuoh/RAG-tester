@@ -5,24 +5,33 @@ import { StatusIcon } from "../components/StatusIcon";
 import { Page, Panel, Problem } from "../components/ui";
 import { day, MODE_NAMES, runName, runStatus } from "../words";
 
-const LINK = "rounded-full bg-button px-5 py-2.5 text-[15px] font-semibold text-button-ink";
+const LINK = "rounded-full silver-button px-5 py-2.5 text-[15px] font-semibold";
 
 function Row({ run, picked, onPick }: { run: RunSummary; picked: boolean; onPick: () => void }) {
   return (
     <li className="grid grid-cols-[34px_minmax(0,1fr)] items-center">
       {run.state === "finished" ? (
-        <input type="checkbox" aria-label={`Compare run ${run.id}`} checked={picked} onChange={onPick} className="size-[17px] accent-fact" />
+        <input type="checkbox" aria-label={`Compare run ${run.id}`} checked={picked} onChange={onPick} className="size-[17px] accent-button" />
       ) : (
         <span />
       )}
       <Link
         href={`/runs/${run.id}`}
-        className="grid grid-cols-[30px_minmax(0,1fr)] rounded-xl px-3 py-2.5 hover:bg-selected sm:grid-cols-[30px_170px_minmax(0,1fr)_auto] sm:gap-x-2"
+        className="grid grid-cols-[30px_minmax(0,1fr)] rounded-xl px-3 py-2.5 hover:bg-selected sm:grid-cols-[30px_170px_minmax(0,1fr)_auto] sm:gap-x-2 xl:grid-cols-[30px_minmax(0,1.3fr)_minmax(0,1.6fr)_repeat(3,minmax(0,1fr))_130px]"
       >
         <StatusIcon status={runStatus(run)} />
         <b className="font-semibold">{runName(run)}</b>
-        <span className="col-start-2 min-w-0 break-words text-mute sm:col-start-auto">
-          {[run.project_name, MODE_NAMES[run.mode], run.commit && `commit ${run.commit.slice(0, 7)}`, `seed ${run.seed}`].filter(Boolean).join(", ")}
+        <span className="col-start-2 min-w-0 break-words text-mute sm:col-start-auto xl:contents">
+          {[
+            run.project_name,
+            MODE_NAMES[run.mode],
+            run.commit ? `commit ${run.commit.slice(0, 7)}` : "",
+            `seed ${run.seed}`,
+          ].filter(Boolean).map((text, i) => (
+            <span key={i} className={`not-first:before:content-[',_'] xl:text-mute xl:before:!content-none`}>
+              {text}
+            </span>
+          ))}
         </span>
         <span className="col-start-2 text-mute sm:col-start-auto">{day(run.created_at)}</span>
       </Link>

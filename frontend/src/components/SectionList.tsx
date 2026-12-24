@@ -1,4 +1,4 @@
-import type { Check, Section } from "../api/client";
+import type { Check, Section, Status } from "../api/client";
 import { clock, count, SECTION_NAMES } from "../words";
 import { type ShownStatus, StatusIcon } from "./StatusIcon";
 
@@ -7,6 +7,20 @@ export interface SectionItem {
   status: ShownStatus;
   seconds?: number;
   note?: string;
+  checks?: Check[];
+}
+
+const MARKS: Record<Status, string> = { pass: "bg-found/75", fail: "bg-bad", warn: "bg-fact", manual: "bg-fact", skipped: "bg-mute/40" };
+
+/** One small mark per check. The words next to them say the same. */
+function Marks({ checks }: { checks: Check[] }) {
+  return (
+    <span aria-hidden className="col-span-2 col-start-2 mt-1.5 flex flex-wrap gap-[3px]">
+      {checks.map((check) => (
+        <span key={check.id} title={check.title} className={`h-[9px] w-[7px] rounded-[2.5px] ${MARKS[check.status]}`} />
+      ))}
+    </span>
+  );
 }
 
 /** The worst result decides how a section looks. */
@@ -34,7 +48,7 @@ export function SectionList({ items, selected, onSelect }: Props) {
   return (
     <nav aria-label="Sections" className="glass self-start p-3">
       <ol>
-        {items.map(({ section, status, seconds, note }) => {
+        {items.map(({ section, status, seconds, note, checks }) => {
           const look = `grid w-full grid-cols-[30px_1fr_auto] rounded-2xl px-3.5 py-2.5 text-left ${section === selected ? "bg-selected" : ""} ${status === "waiting" ? "text-mute" : ""}`;
           const content = (
             <>
@@ -42,6 +56,7 @@ export function SectionList({ items, selected, onSelect }: Props) {
               <span className="font-semibold">{SECTION_NAMES[section]}</span>
               <span className="self-center text-[14.5px] text-mute tabular-nums">{seconds === undefined ? "" : clock(seconds)}</span>
               {note && <span className="col-span-2 col-start-2 text-[14.5px] text-mute">{note}</span>}
+              {checks && checks.length > 0 && <Marks checks={checks} />}
             </>
           );
           return (

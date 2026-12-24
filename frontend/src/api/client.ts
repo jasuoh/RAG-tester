@@ -39,7 +39,7 @@ export const useProject = () =>
 export const useRuns = () => useQuery({ queryKey: ["runs"], queryFn: () => call<RunSummary[]>("/runs") });
 
 export const useRun = (id: number) =>
-  useQuery({ queryKey: ["run", id], queryFn: () => call<RunView>(`/runs/${id}`) });
+  useQuery({ queryKey: ["run", id], queryFn: () => call<RunView>(`/runs/${id}`), enabled: id > 0 });
 
 export const useStart = () => {
   const queries = useQueryClient();

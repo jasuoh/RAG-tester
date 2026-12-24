@@ -276,3 +276,19 @@ def test_make_passes_only_the_saved_paths_to_compose(tmp_path: Path, home: Path)
     assert "up" in (home / "ran").read_text()
     assert (home / "seen").read_text() == ""
     assert saved(tmp_path)["STORAGE_DIR"] == str(repo / "storage" / STORAGE)
+
+
+def test_our_image_is_never_looked_for_online() -> None:
+    """It only exists on this PC. Older versions of Compose stop with "access denied"."""
+    text = (SCRIPT.parent / "compose.yaml").read_text()
+    assert "pull_policy: never" in text.split("\nservices:")[0]
+
+
+def test_cleaning_builds_a_missing_image() -> None:
+    ran = subprocess.run(
+        ["make", "-n", "clean"], cwd=SCRIPT.parents[1], capture_output=True, text=True, check=False
+    )
+    lines = ran.stdout.splitlines()
+    build = next(i for i, line in enumerate(lines) if "image inspect" in line)
+    delete = next(i for i, line in enumerate(lines) if "rm -rf" in line)
+    assert build < delete

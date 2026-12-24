@@ -2,59 +2,67 @@
 @import "@fontsource-variable/instrument-sans";
 @import "@fontsource/commit-mono";
 
-/* Grey-green, never blue. Text colours are checked by tests/contrast.test.ts. */
+/* Black, white and silver. Green, amber and red always mean a result. Text colours are checked by tests/contrast.test.ts. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --base: #1b211c;
-  --glow-1: #2f3c2a;
-  --glow-2: #363122;
-  --glow-3: #27382f;
-  --glass-1: rgb(240 248 236 / 0.11);
-  --glass-2: rgb(240 248 236 / 0.04);
-  --rim: rgb(245 252 240 / 0.42);
-  --rim-soft: rgb(245 252 240 / 0.07);
-  --selected: rgb(240 248 236 / 0.06);
-  --code: rgb(8 12 9 / 0.32);
-  --ink: #f0f3ec;
-  --mute: #c9d0c5;
-  --found: #abd5a5;
+  --base: #0a0a0a;
+  --glow-1: #2c2c2c;
+  --glow-2: #232323;
+  --glow-3: #2a2a2a;
+  --glass-1: rgb(255 255 255 / 0.1);
+  --glass-2: rgb(255 255 255 / 0.03);
+  --rim: rgb(255 255 255 / 0.5);
+  --rim-soft: rgb(255 255 255 / 0.09);
+  --shine: rgb(255 255 255 / 0.95);
+  --sheen: rgb(255 255 255 / 0.075);
+  --selected: rgb(255 255 255 / 0.08);
+  --code: rgb(0 0 0 / 0.42);
+  --ink: #f5f5f5;
+  --mute: #c6c6c6;
+  --found: #a4d19d;
   --fact: #e6c07a;
-  --bad: #ec9c8b;
+  --bad: #ec8f7d;
   --found-ink: #b9dcb4;
   --fact-ink: #ecca8c;
   --bad-ink: #f9c9be;
-  --dot: #9aab95;
-  --mark: #1b211c;
-  --button: #f0f3ec;
-  --button-ink: #1b211c;
-  --shadow: rgb(5 9 6 / 0.28);
+  --dot: #c9c9c9;
+  --mark: #111111;
+  --button: #f5f5f5;
+  --button-ink: #0a0a0a;
+  --silver: linear-gradient(170deg, #ffffff 20%, #b4b4b4 62%, #ececec 92%);
+  --silver-button: linear-gradient(165deg, #ffffff, #d2d2d2 55%, #f2f2f2);
+  --shadow: rgb(0 0 0 / 0.45);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --base: #dfe6da;
-  --glow-1: #c6d7be;
-  --glow-2: #eae0c3;
-  --glow-3: #c5d9cd;
+  --base: #dcdcdc;
+  --glow-1: #fbfbfb;
+  --glow-2: #c9c9c9;
+  --glow-3: #f0f0f0;
   --glass-1: rgb(255 255 255 / 0.72);
-  --glass-2: rgb(255 255 255 / 0.42);
+  --glass-2: rgb(255 255 255 / 0.4);
   --rim: rgb(255 255 255 / 1);
-  --rim-soft: rgb(255 255 255 / 0.5);
-  --selected: rgb(60 95 68 / 0.1);
-  --code: rgb(60 95 68 / 0.1);
-  --ink: #232e26;
-  --mute: #465348;
+  --rim-soft: rgb(255 255 255 / 0.55);
+  --shine: rgb(70 70 70 / 0.8);
+  --sheen: rgb(255 255 255 / 0.55);
+  --selected: rgb(0 0 0 / 0.07);
+  --code: rgb(0 0 0 / 0.07);
+  --ink: #141414;
+  --mute: #404040;
   --found: #37734a;
   --fact: #b57f14;
   --bad: #ad3f2b;
-  --found-ink: #235836;
-  --fact-ink: #694708;
-  --bad-ink: #8c2c1b;
-  --dot: #7f937c;
+  --found-ink: #1d4f2f;
+  --fact-ink: #5e3f05;
+  --bad-ink: #7d2516;
+  --dot: #6f6f6f;
   --mark: #ffffff;
-  --button: #232e26;
+  --button: #141414;
   --button-ink: #ffffff;
-  --shadow: rgb(60 85 62 / 0.13);
+  --silver: linear-gradient(170deg, #0a0a0a 20%, #5c5c5c 62%, #1f1f1f 92%);
+  --silver-button: linear-gradient(165deg, #333333, #0c0c0c 55%, #262626);
+  --shadow: rgb(0 0 0 / 0.14);
 }
 
 @theme inline {
@@ -73,6 +81,12 @@
   --color-code: var(--code);
   --color-button: var(--button);
   --color-button-ink: var(--button-ink);
+}
+
+/* A utility, so that has-checked: works with it. */
+@utility silver-button {
+  background: var(--silver-button);
+  color: var(--button-ink);
 }
 
 @layer base {
@@ -97,9 +111,9 @@
     inset: 0;
     z-index: -1;
     background:
-      radial-gradient(closest-side, var(--glow-1), transparent) 88% -8% / 900px 760px no-repeat,
-      radial-gradient(closest-side, var(--glow-2), transparent) 44% 112% / 820px 620px no-repeat,
-      radial-gradient(closest-side, var(--glow-3), transparent) -8% 58% / 760px 820px no-repeat,
+      radial-gradient(closest-side, var(--glow-1), transparent) 84% -12% / max(900px, 62vw) max(760px, 80vh) no-repeat,
+      radial-gradient(closest-side, var(--glow-2), transparent) 48% 118% / max(820px, 56vw) max(620px, 70vh) no-repeat,
+      radial-gradient(closest-side, var(--glow-3), transparent) -10% 46% / max(760px, 50vw) max(820px, 100vh) no-repeat,
       var(--base);
   }
   .glass {
@@ -116,11 +130,33 @@
     inset: 0;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(150deg, var(--rim), var(--rim-soft) 34%, var(--rim-soft) 70%, var(--rim));
+    background:
+      radial-gradient(260px circle at var(--x, -999px) var(--y, -999px), var(--shine), transparent),
+      linear-gradient(150deg, var(--rim), var(--rim-soft) 34%, var(--rim-soft) 70%, var(--rim));
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
     pointer-events: none;
+  }
+  /* A soft light under the mouse, see pointer.ts. */
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(420px circle at var(--x, -999px) var(--y, -999px), var(--sheen), transparent);
+    pointer-events: none;
+  }
+  .silver {
+    background: var(--silver);
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.08em;
+  }
+  @media (forced-colors: active) {
+    .silver {
+      color: CanvasText;
+    }
   }
   .solid {
     background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);

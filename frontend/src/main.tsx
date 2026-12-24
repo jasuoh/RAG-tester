@@ -7,10 +7,12 @@ import { Compare } from "./pages/Compare";
 import { History } from "./pages/History";
 import { Run } from "./pages/Run";
 import { Start } from "./pages/Start";
+import { followPointer } from "./pointer";
 import { applySettings } from "./settings";
 import "./styles/theme.css";
 
 applySettings();
+followPointer();
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", applySettings);
 const queries = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 

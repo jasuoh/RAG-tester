@@ -2,6 +2,8 @@ name: ragvex
 
 x-service: &service
   image: ragvex
+  # It is built here and exists nowhere else.
+  pull_policy: never
   user: "${RUN_UID}:${RUN_GID}"
   init: true
   cap_drop: [ALL]

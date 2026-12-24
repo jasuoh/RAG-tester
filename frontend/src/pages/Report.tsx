@@ -8,6 +8,9 @@ import { Misses } from "../components/Misses";
 import { CommandBox } from "../components/CommandBox";
 import { sectionNote, sectionStatus, SectionList } from "../components/SectionList";
 import { StatusIcon } from "../components/StatusIcon";
+import { FactBall } from "../components/FactBall";
+import { plantedFacts, Scores, scores } from "../components/Scores";
+import { useWide } from "../useWide";
 import { Button, Page, Problem } from "../components/ui";
 import { clock, count, MODE_NAMES, SECTION_NAMES, STATE_NAMES, VERDICT_NAMES } from "../words";
 
@@ -21,14 +24,14 @@ function subline(run: RunView, failures: number, warnings: number): string {
   return `${count(failures, "thing")} to fix before your defense`;
 }
 
-function Details({ check }: { check: Check }) {
+function Details({ check, indent }: { check: Check; indent?: boolean }) {
   const facts = [
     ["Expected", check.expected],
     ["Found", check.found],
     ["Subject", check.subject_ref && `Chapter ${check.subject_ref}`],
   ].filter(([, value]) => value);
   return (
-    <div className="grid gap-4 pt-1 pb-4 sm:pl-[30px]">
+    <div className={`grid gap-4 pt-1 pb-4 ${indent ? "sm:pl-[30px]" : ""}`}>
       <dl className="grid gap-x-5 gap-y-1.5 sm:grid-cols-[90px_1fr]">
         {facts.map(([name, value]) => (
           <div key={name} className="contents">
@@ -48,26 +51,35 @@ function Details({ check }: { check: Check }) {
 
 const urgency = (check: Check) => (check.status === "fail" ? 0 : check.status === "warn" ? 1 : 2);
 
-export function CheckList({ checks }: { checks: Check[] }) {
-  const firstProblem = checks.find((check) => check.status === "fail");
-  const [open, setOpen] = useState<string | undefined>(firstProblem?.id);
+const sorted = (checks: Check[]) => checks.toSorted((a, b) => urgency(a) - urgency(b));
+
+interface ListProps {
+  checks: Check[];
+  open?: string;
+  onOpen: (id?: string) => void;
+  /** Details are shown elsewhere, so a click only selects. */
+  beside?: boolean;
+}
+
+function CheckList({ checks, open, onOpen, beside }: ListProps) {
   return (
     <ul>
-      {checks.toSorted((a, b) => urgency(a) - urgency(b)).map((check) => {
+      {sorted(checks).map((check) => {
         const shown = open === check.id;
         return (
           <li key={check.id}>
             <button
               type="button"
-              aria-expanded={shown}
-              onClick={() => setOpen(shown ? undefined : check.id)}
-              className="-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-[30px_1fr_auto] rounded-xl px-3 py-2.5 text-left hover:bg-selected"
+              aria-expanded={beside ? undefined : shown}
+              aria-current={beside ? shown : undefined}
+              onClick={() => onOpen(shown && !beside ? undefined : check.id)}
+              className={`-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-[30px_1fr_auto] rounded-xl px-3 py-2.5 text-left hover:bg-selected ${beside && shown ? "bg-selected" : ""}`}
             >
               <StatusIcon status={check.status} />
-              <span className="font-medium">{check.title}</span>
-              <span className="self-center text-[14.5px] text-mute">{shown ? "Hide" : "Details"}</span>
+              <span className="min-w-0 font-medium break-words">{check.title}</span>
+              {!beside && <span className="self-center text-[14.5px] text-mute">{shown ? "Hide" : "Details"}</span>}
             </button>
-            {shown && <Details check={check} />}
+            {shown && !beside && <Details check={check} indent />}
           </li>
         );
       })}
@@ -79,7 +91,7 @@ function Continue({ run }: { run: RunView }) {
   const go = useContinue(run.id);
   const done = run.sections.filter((section) => section.state === "finished").length;
   return (
-    <div className="grid justify-items-start gap-2 sm:justify-items-end">
+    <div className="mt-4 grid justify-items-start gap-2">
       <Button onClick={() => go.mutate()} disabled={go.isPending || go.isSuccess}>
         Continue
       </Button>
@@ -95,7 +107,19 @@ export function Report({ run }: { run: RunView }) {
   const mandatory = run.checks.filter((check) => check.mandatory !== false);
   const failures = mandatory.filter((check) => check.status === "fail");
   const warnings = mandatory.filter((check) => check.status === "warn");
-  const [selected, setSelected] = useState<Section | undefined>(failures[0]?.section ?? run.planned_sections[0]);
+  const first = failures[0] ?? warnings[0];
+  const [selected, setSelected] = useState<Section | undefined>(first?.section ?? run.planned_sections[0]);
+  const wide = useWide();
+  const inSection = (section?: Section) => run.checks.filter((check) => check.section === section);
+  const [open, setOpen] = useState(first?.id);
+  const shown = inSection(selected);
+  // Beside the list there is always room for one check.
+  const beside = wide ? (shown.find((check) => check.id === open) ?? sorted(shown)[0]) : undefined;
+  const facts = plantedFacts(run.checks);
+  const go = (check: Check) => {
+    setSelected(check.section);
+    setOpen(check.id);
+  };
 
   const items = run.planned_sections.map((section) => {
     const known = run.sections.find((item) => item.section === section);
@@ -107,6 +131,7 @@ export function Report({ run }: { run: RunView }) {
       status: done ? sectionStatus(checks) : ("skipped" as const),
       seconds: took,
       note: done ? sectionNote(checks) : "Not finished",
+      checks,
     };
   });
 
@@ -116,41 +141,62 @@ export function Report({ run }: { run: RunView }) {
     <Page
       note={`${MODE_NAMES[run.mode]}, ${clock(seconds)}${run.commit ? `, commit ${run.commit.slice(0, 7)}` : ""}, seed ${run.seed}`}
       actions={
-        <Link href="/" className="rounded-full bg-button px-5 py-2.5 text-[15px] font-semibold text-button-ink">
+        <Link href="/" className="rounded-full silver-button px-5 py-2.5 text-[15px] font-semibold">
           New rehearsal
         </Link>
       }
     >
-      <div className="grid gap-[18px] lg:grid-cols-[300px_minmax(0,1fr)]">
-        <section className="glass flex flex-wrap items-center gap-x-9 gap-y-4 px-6 py-7 md:px-9 lg:col-span-2">
-          <div className="mr-auto">
-            <h1 className="text-3xl font-semibold tracking-tight md:text-[38px] md:leading-tight">
-              {run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}
-            </h1>
-            <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
-          </div>
-          {run.state === "interrupted" && <Continue run={run} />}
-          {failures.length > 0 && (
-            <p>
-              <b className="block font-semibold text-bad-ink">{count(failures.length, "failure")}</b>
-              <span className="text-mute">{failures[0]!.title}</span>
-            </p>
+      <div className="grid gap-[18px] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="grid gap-[18px] lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <section className="glass flex items-center gap-6 px-6 py-6 md:px-9">
+            <div className="mr-auto min-w-0">
+              <h1 className="silver text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</h1>
+              <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
+              <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 empty:hidden">
+                {failures.length > 0 && (
+                  <button type="button" onClick={() => go(failures[0]!)} className="rounded-lg text-left">
+                    <b className="block font-semibold text-bad-ink">{count(failures.length, "failure")}</b>
+                    <span className="text-mute">{failures[0]!.title}</span>
+                  </button>
+                )}
+                {warnings.length > 0 && (
+                  <button type="button" onClick={() => go(warnings[0]!)} className="rounded-lg text-left">
+                    <b className="block font-semibold text-fact-ink">{count(warnings.length, "warning")}</b>
+                    <span className="text-mute">{warnings[0]!.title}</span>
+                  </button>
+                )}
+              </div>
+              {run.state === "interrupted" && <Continue run={run} />}
+            </div>
+            {facts.length > 0 && (
+              <div className="hidden size-[170px] shrink-0 sm:block">
+                <FactBall facts={facts} />
+              </div>
+            )}
+          </section>
+          {scores(run.checks).length > 0 && (
+            <section aria-label="Numbers" className="glass grid items-center px-3 py-4 md:px-5">
+              <Scores checks={run.checks} onSelect={go} />
+            </section>
           )}
-          {warnings.length > 0 && (
-            <p>
-              <b className="block font-semibold text-fact-ink">{count(warnings.length, "warning")}</b>
-              <span className="text-mute">{warnings[0]!.title}</span>
-            </p>
-          )}
-        </section>
+        </div>
         <SectionList items={items} selected={selected} onSelect={setSelected} />
         {selected && (
-          <section className="glass px-6 py-6 md:px-8">
+          <section className="glass self-start px-6 py-6 md:px-8">
             <h2 className="mb-2 text-2xl font-semibold tracking-tight">{SECTION_NAMES[selected]}</h2>
             {selected === "bonus" && failures.length > 0 && (
               <p className="mb-3 text-fact-ink">42 only grades bonuses if the whole mandatory part works. Fix the failures first.</p>
             )}
-            <CheckList key={selected} checks={run.checks.filter((check) => check.section === selected)} />
+            <CheckList checks={shown} open={wide ? beside?.id : open} onOpen={setOpen} beside={wide} />
+          </section>
+        )}
+        {beside && (
+          <section aria-label={beside.title} className="glass sticky top-[18px] max-h-[calc(100dvh-36px)] self-start overflow-y-auto px-6 py-6 md:px-8">
+            <h2 className="mb-3 grid grid-cols-[30px_1fr] text-xl font-semibold tracking-tight">
+              <StatusIcon status={beside.status} />
+              {beside.title}
+            </h2>
+            <Details key={beside.id} check={beside} />
           </section>
         )}
       </div>
