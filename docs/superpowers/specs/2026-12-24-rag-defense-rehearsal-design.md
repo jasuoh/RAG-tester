@@ -1,6 +1,6 @@
 # RAG defense rehearsal: design
 
-Status: waiting for approval.
+Status: approved in conversation on 2026-12-24. Built as one version.
 Items marked **(call)** were settled while writing and were not discussed.
 
 ## Intent
@@ -18,7 +18,8 @@ the spot and cannot be predicted, hardcoded or tuned for.
 
 **Non-goals**
 - Failing a project over answer style. Answers get a grade as guidance.
-- Improving the project's recall, or explaining each missed question.
+- Improving the project's recall.
+- Preparing the student for oral defense questions.
 - Shipping 42's datasets, corpus or moulinette. The student supplies them.
 
 **Anti-goals** (failures even if it runs)
@@ -79,7 +80,9 @@ skipped and the verdict is `INCOMPLETE`.
 | Report | Verdict, each failure's details, planted facts with the file map, graded answers to read |
 | History | Past runs; compare two runs of one project |
 
-- Choosing some sections also runs what they need (e.g. an index).
+- Two presets: **Quick** (setup, index, public questions, edge cases) and **Full**
+  (everything). Sections can also be picked one by one; what they need, such as
+  an index, runs too.
 - The seed is shown in every report; entering it replays the same planted facts.
 - One rehearsal runs at a time, so timings are not disturbed.
 
@@ -89,13 +92,13 @@ The project runs in Docker with a web UI. Decided by the owner.
 
 | Service | Built with | Job |
 |---|---|---|
-| `app` | FastAPI, SQLAlchemy, Alembic; serves the built React page | API, live progress over server-sent events |
+| `app` | FastAPI; serves the built React page | API, live progress over server-sent events |
 | `worker` | Python, `uv`, `pydantic` | Runs the rehearsal and the student's project |
-| `db` | PostgreSQL | Runs and results, job queue, live-event notifications |
 
 - Page: React, TypeScript, Vite, Tailwind, TanStack Query. Its API types are
   generated from the server's OpenAPI schema.
-- PostgreSQL also acts as the queue, so no Redis is needed. **(call)**
+- SQLite (SQLAlchemy, Alembic) stores runs, results and the job queue in one file
+  that both containers open. No database container, no Redis.
 - The worker has `git`, `make` and `uv`, is based on Ubuntu so the Ubuntu
   moulinette runs, and works as a non-root user.
 - The host's Docker socket is never mounted: it would give student code control
@@ -178,6 +181,8 @@ Contributors also get `make lint` and `make test`.
   `k`; at most `k` sources; existing corpus paths, verbatim; ranges inside the
   file and 1 to 2000 characters long.
 - Recall@1/3/5/10 with IoU >= 0.05. Fail below 0.80 docs or 0.50 code at 5.
+- Run the project's own `evaluate` on the same files. It must run cleanly; if its
+  recall@5 can be read from the output and differs from ours, that is a warning.
 - If the moulinette is present, run it with the subject's arguments. It decides;
   a difference from our figure is a warning.
 
@@ -227,15 +232,35 @@ Run `index` again *without* cleaning, then `search_dataset`.
   it. The grade is guidance: only the 0-of-4 rule above can fail a project.
 
 ### 6. Edge cases
-Queries: empty, spaces only, nonsense, emoji, only digits, text that Fire parses
-as a list or `None`. `k`: 0, -1, `abc`, 1000000. Datasets: missing, malformed,
-wrong shape, empty list. Also: missing index, missing corpus, chunk sizes 0 and
-5000, and `evaluate` with a missing file.
+The subject says the CLI must never crash with an unhandled traceback, so this
+section tries hard to cause one. Cases that index use a small slice of the
+corpus, to keep them fast.
+
+**Chunk size really works.** Index with 200, 500, 1000 and 2000, search 20
+questions each time, and measure the returned ranges:
+
+- fail if any range is longer than the size asked for;
+- fail if 2000 gives no range longer than 500: the option is being ignored;
+- 0, -1, `abc`, 1.5 and 5000 must not crash, and never lead to a source over
+  2000 characters. Size 1 must not crash or hang.
+
+**Attempts to crash it**
+
+| Target | Cases |
+|---|---|
+| Query | empty, spaces, newlines, nonsense, emoji, right-to-left text, only digits, only punctuation, 100,000 characters, text Fire parses as a list, dict, `None`, `True` or a flag |
+| `k` | 0, -1, `abc`, 1.5, `None`, 1000000, missing value |
+| Dataset file | missing, a folder, empty file, malformed JSON, wrong shape, empty list, duplicate ids, empty question, no read permission, not UTF-8 |
+| Results file for `answer_dataset`, `evaluate` | all of the above, plus sources naming a missing file, reversed ranges and ranges past the end of the file |
+| Index | never built, deleted, each file in turn emptied or filled with garbage, interrupted halfway and then used |
+| Corpus | missing, empty folder, only unsupported files, unreadable file, broken link |
+| Output | save folder is a file, or cannot be written |
+| Commands | unknown command, unknown option, required option missing |
 
 A clean error and a sensible empty result both pass. Fail only on a traceback, a
-crash by signal, a timeout, sources returned for `k=0`, or an indexed chunk size
-that yields sources over 2000 characters. Missing folders are simulated by moving
-them aside in the clone.
+crash by signal, a timeout, or sources returned for `k=0`. An error message that
+merely names the exception type, without a traceback, passes. Every case runs on
+its own copy of the index, so one case cannot spoil the next.
 
 ### 7. Fuzzing
 Random hostile input, generated from the run's seed within a two-minute budget:
@@ -317,15 +342,22 @@ reference, expected, found, the project's exact command and its full output. For
 a planted fact, a map shows each returned file as a bar, with the fact and the
 returned ranges marked.
 
+Every missed question, planted or public, names its reason, found by searching
+once more with `k=50`: file never returned; right file, wrong part; or right
+place, but ranked too low (with its rank).
+
 ## Testing the tester
 
 - A tiny correct fake project and mini corpus must come out `READY`.
 - Broken variants must each be caught by the intended check: byte offsets,
-  hardcoded public answers, sources over 2000 characters, a traceback on bad
+  hardcoded public answers, sources over 2000 characters, an
+  ignored `--max_chunk_size`, a traceback on bad
   JSON, a stale index, a stale query cache, a missing Makefile rule.
 - Playwright drives the real page against these fake projects.
 - The owner reviews by outcome: every finished step is delivered with a screenshot
   of the real running tool and the test results. Mockups do not count.
+- Before release, try it on two or three other students' projects, so that a
+  different but correct design is not failed.
 - Finally, run it on `jasuoh/42-RAG-against-the-machine` with the real data. The
   planted thresholds (reworded, semantic, answers) are provisional until then.
 
