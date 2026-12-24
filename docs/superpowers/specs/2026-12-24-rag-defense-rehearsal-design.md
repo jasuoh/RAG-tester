@@ -80,11 +80,32 @@ skipped and the verdict is `INCOMPLETE`.
 | Report | Verdict, each failure's details, planted facts with the file map, graded answers to read |
 | History | Past runs; compare two runs of one project |
 
-- Two presets: **Quick** (setup, index, public questions, edge cases) and **Full**
-  (everything). Sections can also be picked one by one; what they need, such as
-  an index, runs too.
+- Two modes, Quick and Full (below). Sections can also be picked one by one; what
+  they need, such as an index, runs too.
 - The seed is shown in every report; entering it replays the same planted facts.
 - One rehearsal runs at a time, so timings are not disturbed.
+
+## Quick and Full, and the 42-minute logout
+
+42 PCs log a user out after 42 minutes, which may also stop Docker. Time targets
+are estimates until measured on a campus PC.
+
+| | Quick, about 10 minutes | Full, under 35 minutes |
+|---|---|---|
+| Setup, index, public questions | yes | yes |
+| Planted facts | in a small slice of the corpus | in the whole corpus |
+| Edge cases | chunk size and the most common crashes | all |
+| Answers, fuzzing, open data, bonuses | no | yes |
+
+- The whole corpus is indexed at most twice in a Full run: once untouched, once
+  with planted and open data added together. Everything else uses the small slice.
+- Indexing is stopped after 10 minutes; it has already failed at 5. If the first
+  index was slower than 5 minutes, the second one uses the small slice too.
+- Mandatory sections run first, bonuses last.
+- Every finished check is saved at once. After a logout or restart the run shows
+  as interrupted, keeps its results and offers **Continue**, which repeats only the
+  unfinished section and what it needs, with the same seed.
+- The page shows the time used and the estimated time left.
 
 ## Tech stack
 
@@ -168,7 +189,9 @@ Contributors also get `make lint` and `make test`.
 - Fail: missing `src/`, `pyproject.toml`, `uv.lock`, `README.md`, Makefile or one
   of its rules (`install run debug clean lint`); failing `uv sync` or `make lint`;
   wrong README first line; the project calling the moulinette.
-- Warn: README sections not recognised; `fire`, `tqdm` or `pydantic` not among
+- Warn: no sign of BM25 or TF-IDF in the code or dependencies (the subject demands
+  at least one, but a self-written version may be hard to recognise); README
+  sections not recognised; `fire`, `tqdm` or `pydantic` not among
   dependencies; `Qwen/Qwen3-0.6B` not mentioned; large data files committed.
 
 ### 2. Index
