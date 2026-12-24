@@ -1,5 +1,6 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,12 +8,21 @@ from fastapi.testclient import TestClient
 from fixtures import make_data, make_student
 from rag_tester.api.main import Settings, create_app
 from rag_tester.core.context import RunConfig, RunContext
-from rag_tester.core.models import Event, Mode
+from rag_tester.core.models import CheckResult, Event, Mode
 from rag_tester.store.repo import Repo
 
 CACHE = Path.home() / ".cache/rag-tester-tests"
 
 MakeContext = Callable[..., RunContext]
+
+
+def by_id(results: Iterable[CheckResult]) -> dict[str, CheckResult]:
+    """Collect a section's results and insist that their ids are unique."""
+    found: dict[str, CheckResult] = {}
+    for result in results:
+        assert result.id not in found, "check ids must be unique"
+        found[result.id] = result
+    return found
 
 
 @pytest.fixture
@@ -34,6 +44,33 @@ def make_context(tmp_path: Path) -> MakeContext:
         events: list[Event] = []
         context = RunContext(config, emit=events.append)
         context.events = events  # type: ignore[attr-defined]
+        return context
+
+    return make
+
+
+@pytest.fixture
+def installed(make_context: MakeContext) -> MakeContext:
+    """Like make_context, but copied, installed and with its data in place."""
+
+    def make(variant: str | None = None, **options: Any) -> RunContext:
+        context = make_context(variant, **options)
+        context.create_workspace()
+        assert context.run("uv", "sync", "-q", timeout_s=120).returncode == 0
+        context.prepare_data()
+        context.ws.activate("full")
+        return context
+
+    return make
+
+
+@pytest.fixture
+def indexed(installed: MakeContext) -> MakeContext:
+    """Like installed, but with a finished index of the whole corpus."""
+
+    def make(variant: str | None = None, **options: Any) -> RunContext:
+        context = installed(variant, **options)
+        assert context.cli("index").returncode == 0
         return context
 
     return make

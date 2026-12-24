@@ -50,6 +50,24 @@ def test_sections_report_their_times(config: RunConfig, monkeypatch: pytest.Monk
     assert before <= float(str(started["at"])) <= float(str(finished["at"])) <= time.time()
 
 
+@pytest.mark.parametrize("status", [Status.FAIL, Status.SKIPPED])
+def test_without_an_index_nothing_else_runs(
+    config: RunConfig, monkeypatch: pytest.MonkeyPatch, status: Status
+) -> None:
+    def index(ctx: RunContext) -> Iterator[CheckResult]:
+        yield ctx.result("index.run", "Index", status)
+
+    calls: list[Section] = []
+    use(monkeypatch, {Section.INDEX: index, Section.PUBLIC: section(Section.PUBLIC, calls)})
+    events: list[Event] = []
+    engine.run_rehearsal(config, events.append)
+    checks = [e.payload for e in events if e.kind == "check"]
+    assert [c["id"] for c in checks] == ["index.run", "public.not_run"]
+    assert checks[1]["status"] == "skipped"
+    assert "Index" in str(checks[1]["found"])
+    assert calls == []
+
+
 def test_unchosen_sections_do_not_run(config: RunConfig, monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[Section] = []
     use(monkeypatch, {name: section(name, calls) for name in (Section.SETUP, Section.EDGE)})

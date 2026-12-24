@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rag_tester.core.context import RunContext
 from rag_tester.core.models import CheckResult, Status
-from rag_tester.core.process import CommandResult
+from rag_tester.core.process import ended
 from rag_tester.core.source import MODEL_FIELDS, ProjectSource
 from rag_tester.core.workspace import ProjectError
 
@@ -58,10 +58,6 @@ def _some(items: Sequence[str], limit: int = 8) -> str:
     return ", ".join(items[:limit]) + (f" and {rest} more" if rest > 0 else "")
 
 
-def _ended(ran: CommandResult) -> str:
-    return "stopped at the time limit" if ran.timed_out else f"exit code {ran.returncode}"
-
-
 def setup(ctx: RunContext) -> Iterator[CheckResult]:
     """Copy the project, read its files, install it and lint it."""
     title = "Project can be copied"
@@ -85,7 +81,7 @@ def setup(ctx: RunContext) -> Iterator[CheckResult]:
         ran=install,
         subject_ref="V.4",
         expected="exit code 0",
-        found=_ended(install),
+        found="It ended without an error" if install.returncode == 0 else ended(install),
     )
     if install.returncode != 0:
         return
@@ -98,7 +94,7 @@ def setup(ctx: RunContext) -> Iterator[CheckResult]:
         ran=lint,
         subject_ref="V.2",
         expected="exit code 0",
-        found=_ended(lint),
+        found="It ended without an error" if lint.returncode == 0 else ended(lint),
     )
     ctx.prepare_data()
 

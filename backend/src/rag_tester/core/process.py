@@ -45,6 +45,17 @@ class CommandResult(BaseModel):
         return not (self.traceback or self.crashed or self.timed_out)
 
 
+def ended(ran: CommandResult) -> str:
+    """Say in words how a command ended badly."""
+    if ran.timed_out:
+        return "It was stopped because it took too long"
+    if ran.traceback:
+        return "It printed a traceback"
+    if ran.crashed:
+        return "It crashed"
+    return f"It ended with exit code {ran.returncode}"
+
+
 class _Output:
     """Collects output in bounded memory, keeping its start and end."""
 

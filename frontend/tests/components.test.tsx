@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { CommandBox, shellCommand } from "../src/components/CommandBox";
+import { Misses } from "../src/components/Misses";
 import { Settings } from "../src/components/Settings";
 import { StatusIcon } from "../src/components/StatusIcon";
 import { applySettings } from "../src/settings";
@@ -56,4 +57,18 @@ test("the look follows the PC until it is chosen", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Settings" }));
   await userEvent.click(screen.getByRole("radio", { name: "Dark" }));
   expect(document.documentElement.dataset.theme).toBe("dark");
+});
+
+test("missed questions say why", () => {
+  const expected = { file_path: "data/raw/a.md", first_character_index: 3, last_character_index: 9 };
+  const misses = [
+    { question: "One?", expected, reason: "ranked_low", rank: 7 },
+    { question: "Two?", expected, reason: "wrong_part" },
+    { question: "Three?", expected },
+  ];
+  render(<Misses check={{ id: "a", section: "public", title: "A", status: "fail", details: { misses } } as never} />);
+  expect(screen.getByText("3 questions missed")).toBeTruthy();
+  expect(screen.getByText("Found, but only at place 7")).toBeTruthy();
+  expect(screen.getByText("Right file, but another part of it")).toBeTruthy();
+  expect(screen.getByText("Not in the best 5")).toBeTruthy();
 });

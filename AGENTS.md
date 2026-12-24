@@ -33,7 +33,8 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 
 ## Layout
 
-- `backend/src/rag_tester/core`: models, verdict, running student projects
+- `backend/src/rag_tester/core`: models, verdict, running student projects, reading
+  their files, recall
 - `backend/src/rag_tester/sections`: one file per part of a rehearsal
 - `backend/src/rag_tester/store`: SQLite tables, migrations and `Repo`
 - `backend/src/rag_tester/worker`: runs queued rehearsals

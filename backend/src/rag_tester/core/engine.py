@@ -8,12 +8,19 @@ from collections.abc import Callable, Iterator, Mapping
 from rag_tester.core.context import RunConfig, RunContext
 from rag_tester.core.models import CheckResult, Event, Section, Status, Verdict
 from rag_tester.core.verdict import verdict
+from rag_tester.sections.index import index
+from rag_tester.sections.public import public
 from rag_tester.sections.setup import setup
 
 SectionFn = Callable[[RunContext], Iterator[CheckResult]]
 
-SECTIONS: dict[Section, SectionFn] = {Section.SETUP: setup}
-NEEDED_BY_ALL = frozenset({"setup.project", "setup.install"})
+SECTIONS: dict[Section, SectionFn] = {
+    Section.SETUP: setup,
+    Section.INDEX: index,
+    Section.PUBLIC: public,
+}
+NEEDED_BY_ALL = frozenset({"setup.project", "setup.install", "index.run"})
+BLOCKING = frozenset({Status.FAIL, Status.SKIPPED})
 
 
 class Cancelled(Exception):
@@ -46,15 +53,15 @@ def run_rehearsal(
         if cancel.is_set():
             raise Cancelled
         announce(section, "running")
-        blocked = any(r.id in NEEDED_BY_ALL and r.status == Status.FAIL for r in results)
-        if blocked:
+        missing = next((r for r in results if r.id in NEEDED_BY_ALL and r.status in BLOCKING), None)
+        if missing is not None:
             report(
                 ctx.result(
                     f"{section}.not_run",
                     "Not run",
                     Status.SKIPPED,
                     mandatory=section != Section.BONUS,
-                    found="The project could not be installed.",
+                    found=f"This earlier step is needed first: {missing.title}",
                 )
             )
         else:

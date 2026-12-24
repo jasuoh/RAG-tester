@@ -3,16 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from conftest import MakeContext
+from conftest import MakeContext, by_id
 from fixtures import expected_failure, make_student
-from rag_tester.core.models import CheckResult, Status
+from rag_tester.core.models import Status
 from rag_tester.sections.setup import make_rules, readme_first_line_ok, setup
-
-
-def by_id(results: list[CheckResult]) -> dict[str, CheckResult]:
-    found = {result.id: result for result in results}
-    assert len(found) == len(results), "check ids must be unique"
-    return found
 
 
 def test_correct_project_passes_everything(make_context: MakeContext) -> None:

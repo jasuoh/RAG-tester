@@ -28,6 +28,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=4242)
     parser.add_argument("--variant", choices=variant_names())
+    parser.add_argument("--project", type=Path, help="a real project")
+    parser.add_argument("--data", type=Path, help="folder with 42's files")
     parser.add_argument("--slow", type=int, default=0, help="seconds make lint waits")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as name:
@@ -38,13 +40,13 @@ def main() -> None:
         cache.mkdir(parents=True, exist_ok=True)
         storage.mkdir()
         (storage / "cache").symlink_to(cache)
-        student = make_student(base / "student", args.variant)
+        student = args.project or make_student(base / "student", args.variant)
         if args.slow:
             slow_down(student, args.slow)
         env = os.environ | {
             "TESTER_PROJECT": str(student),
-            "TESTER_PROJECT_NAME": "42-rag",
-            "TESTER_DATA": str(base / "files"),
+            "TESTER_PROJECT_NAME": args.project.name if args.project else "42-rag",
+            "TESTER_DATA": str(args.data or base / "files"),
             "TESTER_STORAGE": str(storage),
             "TESTER_DATABASE": str(storage / "database/tester.db"),
             "TESTER_PAGE": str(REPO / "frontend/dist"),
