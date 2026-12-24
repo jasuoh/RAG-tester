@@ -123,7 +123,8 @@ in this folder only shows the first idea.
   accent for the main button and for what is chosen. Green, amber and red are used only for
   found or passed, waiting or warning, and missed or failed, always with an icon or word. A passed
   check is only a fine green tick; what needs a look has a filled icon.
-- **Background:** soft liquid metal that flows slowly. It stands still during a rehearsal.
+- **Background:** soft liquid metal that flows slowly and bends a little around the mouse. It
+  stands still during a rehearsal and on a PC without a graphics card.
 - **Chrome:** only the one headline of a page looks like metal.
 - **Bars and checkboxes:** thick and round like glass tubes, in the accent color, with a small
   line at the limit. The icon next to a bar says whether it passed.

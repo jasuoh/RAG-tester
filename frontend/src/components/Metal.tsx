@@ -4,7 +4,11 @@ import { useSettings } from "../settings";
 /** Drawn small and stretched: the pattern is soft, and the PC has better things to do. */
 const WIDTH = 480;
 const HEIGHT = 270;
-const FRAME_MS = 80;
+const FRAME_MS = 33;
+/** How far the pattern flows per millisecond. */
+const FLOW = 0.00011;
+/** How quickly the bend follows the mouse, in milliseconds. */
+const FOLLOW = 350;
 const START = 0.8;
 
 const CORNERS = "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0., 1.); }";
@@ -13,6 +17,8 @@ const PATTERN = `
 precision highp float;
 uniform vec2 size;
 uniform float time;
+/** Where the mouse is, from 0 to 1, and how strongly it bends the metal. */
+uniform vec3 mouse;
 uniform vec3 stops[5];
 float surface(vec2 p) {
   for (float i = 1.; i < 5.; i++) {
@@ -23,6 +29,8 @@ float surface(vec2 p) {
 }
 void main() {
   vec2 p = (gl_FragCoord.xy - .5 * size) / size.y * 1.9 + vec2(2.3, .9);
+  vec2 away = (gl_FragCoord.xy - mouse.xy * size) / size.y;
+  p -= away * mouse.z * 1.1 * exp(-9. * dot(away, away));
   float step = .01;
   float height = surface(p);
   vec3 slope = normalize(vec3(height - surface(p + vec2(step, 0.)), height - surface(p + vec2(0., step)), step * 1.4));
@@ -45,9 +53,15 @@ function stops(): number[] {
   return [1, 2, 3, 4, 5].flatMap((stop) => rgb(style.getPropertyValue(`--metal-${stop}`)));
 }
 
-/** Returns a function that draws the metal at a moment, or nothing without WebGL. */
-function painter(canvas: HTMLCanvasElement): ((time: number) => void) | undefined {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
+type Mouse = { x: number; y: number; bend: number };
+
+type Painter = { draw: (time: number, mouse: Mouse) => void; fast: boolean };
+
+/** Draws the metal at a moment. It is fast only with a graphics card, and missing without WebGL. */
+function painter(canvas: HTMLCanvasElement): Painter | undefined {
+  const options: WebGLContextAttributes = { alpha: false, antialias: false, powerPreference: "low-power" };
+  const quick = canvas.getContext("webgl", { ...options, failIfMajorPerformanceCaveat: true });
+  const gl = quick ?? canvas.getContext("webgl", options);
   const program = gl?.createProgram();
   if (!gl || !program) return;
   for (const [type, source] of [
@@ -71,33 +85,55 @@ function painter(canvas: HTMLCanvasElement): ((time: number) => void) | undefine
   gl.uniform2f(gl.getUniformLocation(program, "size"), WIDTH, HEIGHT);
   gl.uniform3fv(gl.getUniformLocation(program, "stops"), stops());
   const time = gl.getUniformLocation(program, "time");
-  return (now) => {
+  const at = gl.getUniformLocation(program, "mouse");
+  const draw = (now: number, mouse: Mouse) => {
     gl.uniform1f(time, now);
+    gl.uniform3f(at, mouse.x, mouse.y, mouse.bend);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
+  return { draw, fast: quick !== null };
 }
 
 /** Liquid metal behind the page. It stands still while a rehearsal measures this PC. */
 export function Metal({ still }: { still: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const moment = useRef(START);
+  const mouse = useRef<Mouse>({ x: 0.5, y: 0.5, bend: 0 });
   const { effects, shown } = useSettings();
 
   useEffect(() => {
-    const draw = canvas.current && painter(canvas.current);
-    if (!draw) return;
-    draw(moment.current);
-    if (still || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const metal = canvas.current && painter(canvas.current);
+    if (!metal) return;
+    const { draw, fast } = metal;
+    draw(moment.current, mouse.current);
+    if (still || !fast || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let target = mouse.current;
+    const move = (event: PointerEvent) => {
+      target = { x: event.clientX / innerWidth, y: 1 - event.clientY / innerHeight, bend: 1 };
+    };
+    const leave = () => {
+      target = { ...target, bend: 0 };
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    document.documentElement.addEventListener("pointerleave", leave);
     let last = 0;
     let request = requestAnimationFrame(function loop(now) {
       if (now - last >= FRAME_MS) {
-        moment.current += last ? Math.min(now - last, 200) * 0.00004 : 0;
+        const passed = Math.min(now - last, 100);
         last = now;
-        draw(moment.current);
+        moment.current += passed * FLOW;
+        const part = 1 - Math.exp(-passed / FOLLOW);
+        const { x, y, bend } = mouse.current;
+        mouse.current = { x: x + (target.x - x) * part, y: y + (target.y - y) * part, bend: bend + (target.bend - bend) * part };
+        draw(moment.current, mouse.current);
       }
       request = requestAnimationFrame(loop);
     });
-    return () => cancelAnimationFrame(request);
+    return () => {
+      cancelAnimationFrame(request);
+      window.removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", leave);
+    };
   }, [still, effects, shown]);
 
   // Without preserveDrawingBuffer a new look needs a new canvas.
