@@ -208,7 +208,7 @@ Contributors also get `make lint` and `make test`.
 | Result | What leads to it |
 |---|---|
 | Fail | Traceback, crash or hang; wrong JSON format; source over 2000 characters; `--max_chunk_size` without effect; recall below the bar; `uv sync` or lint fails; required file or Makefile rule missing; a required pydantic model missing; no Python Fire |
-| Warning | Recall less than 0.03 above the bar; time limits exceeded moderately (below); BM25 or TF-IDF, a progress bar, docstrings or a README section not found |
+| Warning | Recall less than 0.03 above the bar; time limits exceeded moderately (below); BM25 or TF-IDF, a progress bar or docstrings not found; a README point of chapter VIII missing |
 | Own judgement | Answer quality; whether Python and Markdown use two different chunking strategies |
 | Not checked | Chunker design, extra commands, extra models |
 
@@ -242,8 +242,10 @@ fields and models are fine, since the subject allows them.
   of its rules (`install run debug clean lint`); failing `uv sync` or `make lint`;
   wrong README first line; the project calling the moulinette.
 - Warn: no sign of BM25 or TF-IDF in the code or dependencies (the subject demands
-  at least one, but a self-written version may be hard to recognise); README
-  sections not recognised; no use of `tqdm` found; `Qwen/Qwen3-0.6B` not mentioned; large data files committed.
+  at least one, but a self-written version may be hard to recognise); no use of `tqdm` found; `Qwen/Qwen3-0.6B` not mentioned; large data files committed.
+- Warn about each missing README point of chapter VIII: a section that is missing or
+  empty, no references, no word on how AI was used, no recall numbers, not in
+  English. Only the first line fails, because it can be checked exactly.
 
 ### 2. Index
 - Run `index --max_chunk_size 2000` on the untouched corpus from a clean state.
@@ -328,7 +330,7 @@ questions each time, and measure the returned ranges:
 
 | Target | Cases |
 |---|---|
-| Query | empty, spaces, newlines, nonsense, emoji, right-to-left text, only digits, only punctuation, 100,000 characters, text Fire parses as a list, dict, `None`, `True` or a flag |
+| Query | empty, spaces, newlines, nonsense, emoji, right-to-left text, only digits, only punctuation, 4000 characters, 100,000 characters, text Fire parses as a list, dict, `None`, `True` or a flag |
 | `k` | 0, -1, `abc`, 1.5, `None`, 1000000, missing value |
 | Dataset file | missing, a folder, empty file, malformed JSON, wrong shape, empty list, duplicate ids, empty question, no read permission, not UTF-8 |
 | Results file for `answer_dataset`, `evaluate` | all of the above, plus sources naming a missing file, reversed ranges and ranges past the end of the file |
@@ -339,7 +341,9 @@ questions each time, and measure the returned ranges:
 
 A clean error and a sensible empty result both pass. Fail only on a traceback, a
 crash by signal, a timeout, or sources returned for `k=0`. An error message that
-merely names the exception type, without a traceback, passes. Every case runs on
+merely names the exception type, without a traceback, passes. A traceback
+for 100,000 characters is only a warning, because Python Fire itself crashes there, and
+the subject requires Fire. Every case runs on
 its own copy of the index, so one case cannot spoil the next.
 
 ### 7. Fuzzing

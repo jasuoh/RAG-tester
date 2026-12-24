@@ -45,7 +45,7 @@ def test_every_row_of_the_spec_has_cases() -> None:
     counts = {name: sum(target(case) == name for case in cases) for name in TARGETS}
     assert sum(counts.values()) == len(cases)
     assert counts == {
-        "query": 15,
+        "query": 16,
         "k": 7,
         "dataset": 10,
         "answer_dataset": 13,
@@ -173,8 +173,26 @@ def test_each_index_file_is_damaged_in_turn(
     assert len(seen) == 10 and seen[0] == "part11.bin"
 
 
+def test_fire_giving_up_on_huge_questions_only_warns(sliced: MakeContext) -> None:
+    """Python Fire, which 42 requires, crashes on them by itself."""
+    context = sliced()
+    main = context.ws.root / "src/__main__.py"
+    main.write_text(
+        main.read_text().replace(
+            "import sys\n",
+            "import sys\nif any(len(a) > 9000 for a in sys.argv):\n    raise MemoryError\n",
+            1,
+        )
+    )
+    wanted = [case for case in edge_cases() if case.id in ("edge.query.long", "edge.query.huge")]
+    results = by_id(run_cases(context, wanted))
+    assert results["edge.query.long"].status == Status.PASS
+    huge = results["edge.query.huge"]
+    assert (huge.status, huge.mandatory) == (Status.WARN, False)
+
+
 def test_long_input_is_shortened_for_display(sliced: MakeContext) -> None:
-    case = next(case for case in edge_cases() if case.id == "edge.query.long")
+    case = next(case for case in edge_cases() if case.id == "edge.query.huge")
     result = next(iter(run_cases(sliced(), [case])))
     assert result.command is not None
     assert max(map(len, result.command)) < 200

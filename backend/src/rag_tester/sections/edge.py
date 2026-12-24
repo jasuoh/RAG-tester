@@ -83,6 +83,7 @@ class EdgeCase:
     limit_s: float = SEARCH_LIMIT_S
     indexes: bool = False
     quick: bool = False
+    only_warns: bool = False
     subject_ref: str = field(default="VI.6")
 
 
@@ -157,12 +158,14 @@ def _run(ctx: RunContext, case: EdgeCase) -> CheckResult:
             mandatory=False,
             found="Not checked, because this user may read and write every file.",
         )
+    bad = Status.WARN if case.only_warns else Status.FAIL
     fine = "It ended with a clear error" if shown and shown.returncode else "It ended normally"
     return ctx.result(
         case.id,
         case.title,
-        Status.FAIL if problem else Status.PASS,
+        bad if problem else Status.PASS,
         ran=shown,
+        mandatory=not case.only_warns,
         subject_ref=case.subject_ref,
         expected="A result or a clear error message, but no traceback",
         found=problem or fine,
@@ -331,7 +334,8 @@ def _query_cases() -> Iterator[EdgeCase]:
         "right_to_left": ("Arabic text", "كيف يعمل التخزين المؤقت؟"),
         "digits": ("Only digits", "1234567890"),
         "punctuation": ("Only punctuation", "?!.,;:()[]{}*"),
-        "long": ("100,000 characters", "cache " * 16_666 + "cach"),
+        "long": ("4000 characters", "cache " * 666 + "cach"),
+        "huge": ("100,000 characters", "cache " * 16_666 + "cach"),
         "list": ("Text that looks like a list", "[1, 2, 3]"),
         "dict": ("Text that looks like a dict", "{'a': 1}"),
         "none": ("The word None", "None"),
@@ -344,6 +348,8 @@ def _query_cases() -> Iterator[EdgeCase]:
             f"search: {title}",
             _always("search", text, "--k", "5"),
             quick=name == "empty",
+            # Python Fire itself gives up between 4000 and 10,000 characters.
+            only_warns=name == "huge",
         )
     yield EdgeCase(
         "edge.query.answer_empty",
