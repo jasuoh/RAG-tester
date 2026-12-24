@@ -1,6 +1,6 @@
 # RAG defense rehearsal: design
 
-Status: draft, still being discussed. Will be built as one version.
+Status: complete, waiting for the owner's final approval. Will be built as one version.
 Items marked **(call)** were settled while writing and were not discussed.
 
 ## Intent
@@ -69,6 +69,10 @@ dataset files and the moulinette are looked for by name at any depth:
 2. in an optional second folder, `DATA=~/rag-data`;
 3. otherwise the page lists what is missing and lets the student upload it.
 
+`data/` is often a link to goinfre, and a container cannot follow a link that
+leaves the mounted folder. `make run` therefore finds such links and mounts their
+targets read-only as well; a broken link is reported on the page. **(call)**
+
 Without the corpus, vLLM v0.10.1 is downloaded from GitHub so planted, open-data,
 fuzz and edge checks still run. Checks needing the public datasets are then
 skipped and the verdict is `INCOMPLETE`.
@@ -106,6 +110,28 @@ are estimates until measured on a campus PC.
   as interrupted, keeps its results and offers **Continue**, which repeats only the
   unfinished section and what it needs, with the same seed.
 - The page shows the time used and the estimated time left.
+
+## Look
+
+Chosen by the owner from several rounds of mockups: calm, rounded, a glass
+effect, no blue. The reference is `2026-12-24-look-mockup.html` in this folder;
+its values are made up.
+
+- **Colors:** grey-green base. Green, amber and red are used only for found or
+  passed, waiting or warning, and missed or failed, always with an icon or word.
+- **Dark and light:** both exist. The page follows the PC's setting and has a switch.
+- **Glass:** see-through panels with blur, bright thin edges and round corners over
+  a soft background light that does not move.
+- **Font:** Instrument Sans, with Commit Mono for commands. Both are served by the
+  app itself, so the page loads nothing from other sites.
+- **Particles:** one small, slowly turning ball on the live page. Its 20 large dots
+  are the planted facts and change color when found or missed.
+- **Speed:** the page runs on the PC being timed. The ball stands still while index
+  or search time is measured, when the tab is hidden, and when the system asks for
+  reduced motion. A switch turns all effects off, blur included.
+- Text has a contrast of at least 4.5:1; some amber text in the light mockup still
+  has to be darkened. Pages also work at phone width.
+- The ball is plain canvas code, without a 3D or animation library. **(call)**
 
 ## Tech stack
 
@@ -348,6 +374,10 @@ rehearsal page. An optional `rag-tester.toml` in the project's working folder
 prefills the form and need not be committed. Bonuses left empty are skipped and do
 not affect the verdict.
 
+Semantic, hybrid and HTTP API each have a **Try it** button. It runs that command
+once on the small slice of the corpus and shows the output, so a typo is found
+before a long run. The first try has to install the project and takes longer.
+
 ```toml
 [bonus]
 index_args = ""                    # if bonuses need a different index
@@ -387,8 +417,8 @@ k_field = "k"
 
 ## Report
 
-Sections on the left, their checks in the middle, details of the chosen check on
-the right, as in the mockup the owner saw. Each failure shows the subject
+The verdict with its failures and warnings on top, sections on the left, and the
+chosen section's checks and their details on the right, as in the mockup. Each failure shows the subject
 reference, expected, found, the project's exact command and its full output. For
 a planted fact, a map shows each returned file as a bar, with the fact and the
 returned ranges marked.
