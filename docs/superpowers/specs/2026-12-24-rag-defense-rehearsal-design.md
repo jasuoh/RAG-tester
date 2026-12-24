@@ -1,6 +1,6 @@
 # RAG defense rehearsal: design
 
-Status: approved in conversation on 2026-12-24. Built as one version.
+Status: draft, still being discussed. Will be built as one version.
 Items marked **(call)** were settled while writing and were not discussed.
 
 ## Intent
@@ -100,7 +100,11 @@ The project runs in Docker with a web UI. Decided by the owner.
 - SQLite (SQLAlchemy, Alembic) stores runs, results and the job queue in one file
   that both containers open. No database container, no Redis.
 - The worker has `git`, `make` and `uv`, is based on Ubuntu so the Ubuntu
-  moulinette runs, and works as a non-root user.
+  moulinette runs.
+- Under rootless Docker the containers run as their own root, which is just the
+  student's normal account outside; any other user could not write to the mounted
+  folders. Under normal Docker they run with the student's user id. All extra
+  privileges are dropped in both cases.
 - The host's Docker socket is never mounted: it would give student code control
   of the whole machine. **(call)**
 - Only `app` is published, on 127.0.0.1. Caches live in goinfre (below).
