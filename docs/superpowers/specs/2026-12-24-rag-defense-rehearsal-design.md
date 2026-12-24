@@ -228,6 +228,25 @@ apply only if a web UI is chosen.
   template, a contributing guide, a changelog and a license.
 - Branch protection is a repository setting the owner has to switch on.
 
+## Working agreements and agent setup
+
+Decided by the project owner:
+- Push only to `jasuoh/RAG-tester`. Every other repository, including the RAG
+  project under test, is read-only.
+- Commits are authored with the owner's git identity.
+- The repo has an agent guide and uses skills such as Matt Pocock's.
+
+Proposed details:
+- `AGENTS.md` is the single guide (the plural is the name most tools look for):
+  commands, layout, the rules above, test-first, never import student code, never
+  commit 42's files. `CLAUDE.md` only points to it.
+- `GLOSSARY.md` fixes the project's words: planted fact, decoy, hit, verdict.
+- Skills copied from `mattpocock/skills` (MIT), pinned to one commit so every
+  contributor has the same version, with the license notice kept: `tdd`,
+  `diagnosing-bugs`, `codebase-design`, `domain-modeling`, `writing-for-agents`.
+- Two skills of our own: `add-check` (add a check together with a broken fake
+  project that proves it works) and `run-rehearsal` (run it and read the report).
+
 ## Known limits
 
 - Running a project executes its code with the user's permissions.
