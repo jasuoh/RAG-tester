@@ -1,0 +1,86 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Code and page
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - &install
+        run: uv sync --locked --project backend && npm ci --prefix frontend --no-audit --no-fund
+      - run: scripts/check.sh
+      - run: npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+
+  self-test:
+    name: Every broken project is caught
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *uv
+      - run: uv sync --locked --project backend
+      - run: scripts/self_test.sh
+
+  docker:
+    name: make run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *uv
+      - *node
+      - *install
+      - name: Make a fake project and data
+        working-directory: backend/tests
+        run: |
+          uv run python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          from fixtures import make_data, make_student
+          base = Path(os.environ["RUNNER_TEMP"])
+          make_student(base / "42-rag")
+          make_data(base / "files")
+          PYTHON
+      - run: make run PROJECT="$RUNNER_TEMP/42-rag" DATA="$RUNNER_TEMP/files"
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Rehearse through the page
+        working-directory: frontend
+        env:
+          TESTER_URL: http://localhost:4242
+        run: npm run e2e
+      - name: Logs
+        if: failure()
+        run: docker logs ragvex-app-1; docker logs ragvex-worker-1
+      - run: make stop && make clean
