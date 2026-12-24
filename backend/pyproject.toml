@@ -1,0 +1,33 @@
+[project]
+name = "rag-tester"
+version = "0.1.0"
+description = "Defense rehearsal for the 42 project RAG against the machine"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["pydantic>=2.11"]
+
+[dependency-groups]
+dev = ["mypy>=1.17", "pytest>=8.4", "ruff>=0.12"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_tester"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --import-mode=importlib"
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "PTH"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]

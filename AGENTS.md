@@ -1,0 +1,49 @@
+# Agent guide
+
+A web tool in Docker that rehearses the defense of the 42 project "RAG against
+the machine". Read first:
+
+- Design: `docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md`
+- Build plan: `docs/superpowers/plans/2026-12-24-rag-defense-rehearsal.md`
+
+## Commands
+
+Run in `backend/`, all must pass before every commit:
+
+```bash
+uv run pytest
+uv run ruff check && uv run ruff format --check
+uv run mypy src tests
+```
+
+## Layout
+
+- `backend/src/rag_tester/core`: models, verdict, running student projects
+- `backend/tests`: mirrors the package
+- `docs/superpowers`: design, look and plan
+
+`core`, `sections` and `planting` never import from `store`, `worker` or `api`.
+
+## Rules
+
+- Push only to `jasuoh/RAG-tester`. Work happens on `main`; open a pull request
+  only when the owner asks.
+- Commits carry only the owner's git identity: no co-author, session or tool
+  lines, no model names.
+- Write the failing test first, and watch it fail.
+- Never import student code; read its source with `ast` only. Never write to the
+  student's folder.
+- Never commit 42's datasets, corpus or moulinette. We write our own fixtures.
+- Users get a web page only. `make` is their single terminal step.
+- Publish only `127.0.0.1:4242`. Never mount the Docker socket. Drop all
+  capabilities.
+- Subject limits: sources up to 2000 characters, IoU >= 0.05, recall@5 >= 0.80
+  for docs and >= 0.50 for code.
+- Time limits: index passes up to 5 min, warns up to 10, then fails. Search per
+  200 questions passes up to 90 s, warns up to 180 s, then fails.
+- Quick takes about 10 minutes, Full under 35. Index the whole corpus at most
+  twice per run.
+- Page: no blue, text contrast at least 4.5:1, works at 390 px, fonts served
+  locally, no animation library.
+- Show the owner a screenshot of the real running tool after each visible step,
+  never a mockup.
