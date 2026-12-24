@@ -12,7 +12,9 @@ export interface SectionItem {
 /** The worst result decides how a section looks. */
 export function sectionStatus(checks: Check[]): ShownStatus {
   const order = ["fail", "skipped", "warn", "manual"] as const;
-  return order.find((status) => checks.some((check) => check.status === status)) ?? "pass";
+  const passed = checks.some((check) => check.status === "pass");
+  const counted = checks.filter((check) => !(passed && check.status === "skipped" && check.mandatory === false));
+  return order.find((status) => counted.some((check) => check.status === status)) ?? "pass";
 }
 
 export function sectionNote(checks: Check[]): string {

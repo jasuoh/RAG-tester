@@ -37,6 +37,13 @@ def test_same_seed_same_inputs() -> None:
     assert inputs(1) != inputs(2)
 
 
+def test_inputs_do_not_depend_on_earlier_ones() -> None:
+    before = inputs(5, 300)
+    for seed in range(20):
+        inputs(seed, 300)
+    assert inputs(5, 300) == before
+
+
 def test_kinds_take_turns() -> None:
     kinds = [item.kind for item in inputs(1)]
     assert kinds[0] == "argument" and kinds[1] == "dataset"

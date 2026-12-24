@@ -1,6 +1,7 @@
 """Throws random hostile input at the project for two minutes."""
 
 import base64
+import copy
 import json
 import random
 import re
@@ -129,14 +130,14 @@ def _question(n: int) -> dict[str, Any]:
 def _damaged(rng: random.Random, value: Any) -> Any:
     """Change one random place inside a JSON value."""
     if not isinstance(value, dict | list) or not value or rng.random() < 0.15:
-        return rng.choice(VALUES)
+        return copy.deepcopy(rng.choice(VALUES))
     keys = list(value) if isinstance(value, dict) else range(len(value))
     key = rng.choice(keys)
     change = rng.random()
     if change < 0.25:
         del value[key]
     elif change < 0.4 and isinstance(value, list):
-        value.append(value[key])
+        value.append(copy.deepcopy(value[key]))
     else:
         value[key] = _damaged(rng, value[key])
     return value
