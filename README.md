@@ -95,7 +95,7 @@ is missing, you can upload it on the page.
 - [x] Running projects safely, database and API
 - [x] Web page: start, live and report
 - [x] Docker and goinfre storage
-- [ ] The nine sections above (done: setup, index, public questions, planted facts, edge cases, fuzzing, open data)
+- [ ] The nine sections above (done: setup, index, public questions, planted facts, edge cases, fuzzing, open data, answers)
 - [ ] Quick and Full modes, Continue, history
 - [ ] Automatic checks on GitHub
 - [ ] Trial on real projects and first release

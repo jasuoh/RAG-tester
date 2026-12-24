@@ -56,3 +56,6 @@ export function explain({ reason, rank }: Reason): string {
   if (reason === "file_never_returned") return "The right file was never returned";
   return "Not in the best 5";
 }
+
+/** A corpus path without the folders that are always the same. */
+export const shortPath = (path: string) => path.replace(/^data\/raw\//, "").replace(/^vllm-0\.10\.1\//, "");

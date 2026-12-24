@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import type { Check, RunView, Section } from "../api/client";
+import { Answers } from "../components/AnswerCard";
 import { Facts } from "../components/FileMap";
 import { Findings } from "../components/Findings";
 import { Misses } from "../components/Misses";
@@ -35,6 +36,7 @@ function Details({ check }: { check: Check }) {
         ))}
       </dl>
       <Facts check={check} />
+      <Answers check={check} />
       <Misses check={check} />
       <Findings check={check} />
       {(check.command || check.output) && <CommandBox command={check.command ?? null} output={check.output ?? ""} />}

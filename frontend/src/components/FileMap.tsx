@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Check } from "../api/client";
-import { count, explain, type Reason } from "../words";
+import { count, explain, shortPath, type Reason } from "../words";
 import { StatusIcon } from "./StatusIcon";
 
 interface Range {
@@ -23,8 +23,6 @@ export interface FactView extends Reason {
   lengths: Record<string, number>;
 }
 
-const short = (path: string) => path.replace(/^data\/raw\//, "").replace(/^vllm-0\.10\.1\//, "");
-
 const percent = (part: number, whole: number) => `${Math.min(100, Math.max(0, (part / Math.max(whole, 1)) * 100))}%`;
 
 /** One bar per file: where the results landed and where the fact is. */
@@ -38,7 +36,7 @@ export function FileMap({ fact }: { fact: FactView }) {
         return (
           <li key={file}>
             <div className="mb-1 flex flex-wrap justify-between gap-x-4 text-[14.5px]">
-              <code className="min-w-0 font-mono text-[13px] break-all">{short(file)}</code>
+              <code className="min-w-0 font-mono text-[13px] break-all">{shortPath(file)}</code>
               <span className="text-mute">
                 {places.length === 0
                   ? "Never returned"

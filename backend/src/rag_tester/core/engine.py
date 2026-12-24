@@ -8,6 +8,7 @@ from collections.abc import Callable, Iterator, Mapping
 from rag_tester.core.context import RunConfig, RunContext
 from rag_tester.core.models import CheckResult, Event, Section, Status, Verdict
 from rag_tester.core.verdict import verdict
+from rag_tester.sections.answers import answers
 from rag_tester.sections.edge import edge
 from rag_tester.sections.fuzz import fuzz
 from rag_tester.sections.index import index
@@ -24,6 +25,7 @@ SECTIONS: dict[Section, SectionFn] = {
     Section.PUBLIC: public,
     Section.PLANTED: planted,
     Section.EDGE: edge,
+    Section.ANSWERS: answers,
     Section.FUZZ: fuzz,
     Section.OPEN_DATA: open_data,
 }

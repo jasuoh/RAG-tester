@@ -12,10 +12,10 @@ const LOOKS: Record<ShownStatus, { word: string; colour: string; path?: string }
   waiting: { word: "Waiting", colour: "border-[1.5px] border-mute/60" },
 };
 
-export function StatusIcon({ status }: { status: ShownStatus }) {
+export function StatusIcon({ status, label }: { status: ShownStatus; label?: string }) {
   const { word, colour, path } = LOOKS[status];
   return (
-    <span role="img" aria-label={word} title={word} className={`mt-[3px] grid size-[19px] shrink-0 place-items-center rounded-full ${colour}`}>
+    <span role="img" aria-label={label ?? word} title={label ?? word} className={`mt-[3px] grid size-[19px] shrink-0 place-items-center rounded-full ${colour}`}>
       {path && (
         <svg viewBox="0 0 12 12" className="size-[11px] fill-none stroke-mark stroke-[2.4]" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d={path} />
