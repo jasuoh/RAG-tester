@@ -11,6 +11,7 @@ from rag_tester.core.verdict import verdict
 from rag_tester.sections.edge import edge
 from rag_tester.sections.fuzz import fuzz
 from rag_tester.sections.index import index
+from rag_tester.sections.open_data import open_data
 from rag_tester.sections.planted import planted
 from rag_tester.sections.public import public
 from rag_tester.sections.setup import setup
@@ -24,6 +25,7 @@ SECTIONS: dict[Section, SectionFn] = {
     Section.PLANTED: planted,
     Section.EDGE: edge,
     Section.FUZZ: fuzz,
+    Section.OPEN_DATA: open_data,
 }
 NEEDED_BY_ALL = frozenset({"setup.project", "setup.install", "index.run"})
 BLOCKING = frozenset({Status.FAIL, Status.SKIPPED})

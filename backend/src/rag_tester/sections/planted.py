@@ -43,7 +43,7 @@ def planted(ctx: RunContext) -> Iterator[CheckResult]:
     run = _search(ctx, world)
     stale = False
     if first == "full" and not _any_new_file(world, run):
-        again = plant_again_in_slice(ctx, world.planting)
+        again = plant_again_in_slice(ctx, world)
         second = _search(ctx, again)
         if _any_new_file(again, second):
             stale, world, run = True, again, second
@@ -59,6 +59,7 @@ def planted(ctx: RunContext) -> Iterator[CheckResult]:
 
 def _index(ctx: RunContext, world: Planted) -> CheckResult:
     ran = world.ran
+    new = len(world.planting.files) + len(world.open_data.files)
     fine = ran.returncode == 0 and ran.clean
     return ctx.result(
         "planted.index",
@@ -66,7 +67,7 @@ def _index(ctx: RunContext, world: Planted) -> CheckResult:
         Status.PASS if fine else Status.FAIL,
         ran=ran,
         subject_ref="VI.1",
-        expected="No error when the corpus has 28 new files",
+        expected=f"No error when the corpus has {new} new files",
         found=f"{ran.duration_s:.0f} seconds" if fine else ended(ran),
         details={"where": world.where},
     )

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { Findings } from "../src/components/Findings";
 
 const finding = (input: object) => ({
-  problem: "ValueError a.py:3", times: 2, command: ["uv", "run"], output: "Traceback",
+  problem: "ValueError in a.py, line 3", times: 2, command: ["uv", "run"], output: "Traceback",
   input: { kind: "dataset", argv: [], name: "", content_base64: "", ...input },
 });
 const show = (input: object) => render(<Findings check={{ details: { findings: [finding(input)] } } as never} />);
@@ -11,7 +11,7 @@ const show = (input: object) => render(<Findings check={{ details: { findings: [
 test("shows the exact input as text", () => {
   show({ content_base64: btoa(String.fromCharCode(...new TextEncoder().encode('{"ü": 1}'))) });
   expect(screen.getByText('{"ü": 1}')).toBeTruthy();
-  expect(screen.getByText("ValueError a.py:3")).toBeTruthy();
+  expect(screen.getByText("ValueError in a.py, line 3")).toBeTruthy();
   expect(screen.getByText("Happened twice")).toBeTruthy();
 });
 

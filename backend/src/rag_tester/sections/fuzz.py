@@ -241,6 +241,7 @@ def failures(ctx: RunContext, inputs: list[FuzzInput]) -> list[tuple[FuzzInput, 
 
 
 LOCATION = re.compile(r'File "([^"]+)", line (\d+)')
+LIBRARY = re.compile(r"site-packages|/lib/python|^<frozen")
 ERROR = re.compile(r"^([A-Za-z_][\w.]*)(?::|$)", re.M)
 
 
@@ -251,8 +252,9 @@ def finding_key(ran: CommandResult) -> str:
     places = LOCATION.findall(ran.output)
     after = ran.output[ran.output.rfind(places[-1][0]) :] if places else ran.output
     errors = ERROR.findall(after)
-    where = f" {Path(places[-1][0]).name}:{places[-1][1]}" if places else ""
-    return f"{errors[0] if errors else 'Traceback'}{where}"
+    error = errors[0].rsplit(".", 1)[-1] if errors else "Traceback"
+    own = [place for place in places if not LIBRARY.search(place[0])] or places
+    return f"{error} in {Path(own[-1][0]).name}, line {own[-1][1]}" if own else error
 
 
 def fuzz(ctx: RunContext, clock: Callable[[], float] = time.monotonic) -> Iterator[CheckResult]:
@@ -302,7 +304,7 @@ def _judge(
     ]
     amount = f"{tried} random input{'' if tried == 1 else 's'}"
     status = Status.FAIL if findings else Status.PASS if tried else Status.SKIPPED
-    problems = f"{len(findings)} different problem{'' if len(findings) == 1 else 's'}"
+    problems = "1 problem" if len(findings) == 1 else f"{len(findings)} different problems"
     return ctx.result(
         f"fuzz.{kind}",
         title,

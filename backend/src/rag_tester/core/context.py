@@ -12,6 +12,7 @@ from rag_tester.core.models import CheckResult, Event, Mode, Section, Status
 from rag_tester.core.process import CommandResult, run_command, student_env
 from rag_tester.core.workspace import Workspace
 from rag_tester.planting.facts import Planting
+from rag_tester.planting.open_data import OpenData
 
 
 class SearchBonus(BaseModel):
@@ -61,6 +62,7 @@ class Planted(BaseModel):
     """The made-up facts and whether they are in the whole corpus or the slice."""
 
     planting: Planting
+    open_data: OpenData
     where: str
     ran: CommandResult
 

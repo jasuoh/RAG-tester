@@ -111,7 +111,7 @@ def test_equal_tracebacks_are_one_finding(
     [
         (
             {"traceback": True, "output": 'File "a.py", line 3, in f\n  x\nKeyError: 9'},
-            "KeyError a.py:3",
+            "KeyError in a.py, line 3",
         ),
         ({"timed_out": True, "returncode": None, "output": ""}, "It was stopped"),
         ({"returncode": -11, "output": ""}, "It crashed"),
@@ -120,6 +120,17 @@ def test_equal_tracebacks_are_one_finding(
 def test_finding_key(ran: dict[str, object], key: str) -> None:
     full = {"argv": ["x"], "returncode": 1, "duration_s": 1, **ran}
     assert finding_key(CommandResult.model_validate(full)).startswith(key)
+
+
+def test_finding_names_the_students_own_code() -> None:
+    output = (
+        'File "/w/src/main.py", line 5, in main\n'
+        'File "/w/.venv/lib/python3.13/site-packages/pydantic/main.py", line 847, in x\n'
+        'File "/usr/local/lib/python3.13/json/decoder.py", line 1, in y\n'
+        "pydantic_core._pydantic_core.ValidationError: 1 validation error"
+    )
+    ran = CommandResult(argv=["x"], returncode=1, output=output, duration_s=1, traceback=True)
+    assert finding_key(ran) == "ValidationError in main.py, line 5"
 
 
 def test_a_broken_file_is_found_among_ten(

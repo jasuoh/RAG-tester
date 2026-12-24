@@ -34,6 +34,14 @@ function Facts({ items }: { items: { ok: boolean; name: string; text: string }[]
   );
 }
 
+function Credit({ href, children }: { href: string; children: string }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="text-ink underline underline-offset-2">
+      {children}
+    </a>
+  );
+}
+
 function gigabytes(bytes: number): string {
   return `${Math.floor(bytes / 1e9)} GB`;
 }
@@ -135,6 +143,12 @@ export function Start() {
                     return { ok, name, text: ok ? "Found" : missing };
                   })}
                 />
+              </Panel>
+              <Panel title="Open data">
+                <p className="text-[14.5px] text-mute">
+                  Full rehearsals also ask questions from <Credit href="https://rajpurkar.github.io/SQuAD-explorer/">SQuAD 2.0</Credit> (CC BY-SA 4.0) and{" "}
+                  <Credit href="https://github.com/Jun-jie-Huang/CoCLR">CoSQA</Credit> (C-UDA). They are downloaded once.
+                </p>
               </Panel>
               <Panel title="This PC">
                 <Facts

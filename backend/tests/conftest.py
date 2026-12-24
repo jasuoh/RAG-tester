@@ -8,7 +8,9 @@ from fastapi.testclient import TestClient
 from fixtures import make_data, make_student
 from rag_tester.api.main import Settings, create_app
 from rag_tester.core.context import RunConfig, RunContext
+from rag_tester.core.downloads import Download
 from rag_tester.core.models import CheckResult, Event, Mode
+from rag_tester.planting import open_data
 from rag_tester.store.repo import Repo
 
 CACHE = Path.home() / ".cache/rag-tester-tests"
@@ -23,6 +25,14 @@ def by_id(results: Iterable[CheckResult]) -> dict[str, CheckResult]:
         assert result.id not in found, "check ids must be unique"
         found[result.id] = result
     return found
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep tests off the network."""
+    for name in ("SQUAD", "COSQA"):
+        nowhere = Download(url="file:///nowhere.json", sha256="0" * 64)
+        monkeypatch.setattr(open_data, name, nowhere)
 
 
 @pytest.fixture

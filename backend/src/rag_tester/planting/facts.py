@@ -121,6 +121,12 @@ def make_facts(corpus: Path, folders: Folders, rng: random.Random) -> Planting:
     return _Maker(corpus, folders, rng).make()
 
 
+def neutral_path(kind: Kind, folders: Folders, rng: random.Random) -> str:
+    """Return a path whose name says nothing about the content."""
+    folder = rng.choice(folders[kind])
+    return f"{PREFIX}{folder}/notes_{rng.randrange(0x1000, 0x10000):04x}{SUFFIX[kind]}"
+
+
 class _Maker:
     def __init__(self, corpus: Path, folders: Folders, rng: random.Random) -> None:
         self.corpus = corpus
@@ -162,10 +168,8 @@ class _Maker:
 
     def _path(self, kind: Kind) -> str:
         while True:
-            folder = self.rng.choice(self.folders[kind])
-            name = f"notes_{self.rng.randrange(0x1000, 0x10000):04x}{SUFFIX[kind]}"
-            path = f"{PREFIX}{folder}/{name}"
-            if path not in self.files and not (self.corpus / folder / name).exists():
+            path = neutral_path(kind, self.folders, self.rng)
+            if path not in self.files:
                 return path
 
     # --- Files ----------------------------------------------------------------
