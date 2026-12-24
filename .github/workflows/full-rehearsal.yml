@@ -1,0 +1,35 @@
+name: Full rehearsal
+
+# By hand only: it takes up to an hour. 42's files are not used, so the verdict stays incomplete.
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: Address of a public git repository with a RAG project
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the project
+        env:
+          PROJECT_URL: ${{ inputs.project }}
+        run: git clone -- "$PROJECT_URL" "$RUNNER_TEMP/project"
+      - run: make run PROJECT="$RUNNER_TEMP/project"
+      - name: Rehearse
+        run: |
+          api=http://localhost:4242/api/runs
+          id=$(curl -sSf -X POST "$api" -H 'Content-Type: application/json' -d '{"mode": "full"}' | jq .id)
+          while curl -sSf "$api/$id" > "$RUNNER_TEMP/run.json"
+                jq -e '.state == "queued" or .state == "running"' "$RUNNER_TEMP/run.json" > /dev/null
+          do sleep 20; done
+          jq -r '"Verdict: \(.verdict)\n", (.checks[] | select(.status != "pass") | "- \(.status): \(.title)")' "$RUNNER_TEMP/run.json" >> "$GITHUB_STEP_SUMMARY"
+          jq -e '.state == "finished" and ([.checks[] | select(.id | endswith("tester_error"))] == [])' "$RUNNER_TEMP/run.json"

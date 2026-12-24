@@ -1,0 +1,17 @@
+# One pull request a month for each group keeps the owner's inbox quiet.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: monthly}
+    groups: {actions: {patterns: ["*"]}}
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: {interval: monthly}
+    groups: {page: {patterns: ["*"]}}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: {interval: monthly}
+    groups: {backend: {patterns: ["*"]}}
+    ignore: [{dependency-name: "*", update-types: ["version-update:semver-major"]}]

@@ -90,6 +90,8 @@ command = "serve --port {port}"
 
 ## Can you trust it?
 
+[![Checks](https://github.com/jasuoh/Ragvex/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/jasuoh/Ragvex/actions/workflows/checks.yml)
+
 Fourteen fake projects are each broken in one way, and the right check has to catch each of them.
 A correct one has to be ready with ten different seeds. If it still judges you wrongly,
 [tell us](https://github.com/jasuoh/Ragvex/issues).
