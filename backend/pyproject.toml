@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Defense rehearsal for the 42 project RAG against the machine"
 requires-python = ">=3.12"
 license = "MIT"
-dependencies = ["pydantic>=2.11"]
+dependencies = [
+    "alembic>=1.16",
+    "pydantic>=2.11",
+    "sqlalchemy>=2.0",
+]
 
 [dependency-groups]
 dev = [

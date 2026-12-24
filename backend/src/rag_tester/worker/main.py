@@ -1,0 +1,92 @@
+"""Takes queued rehearsals from the database and runs them, one at a time."""
+
+import logging
+import os
+import signal
+import sys
+import threading
+import time
+from pathlib import Path
+
+from rag_tester.core.engine import Cancelled, run_rehearsal
+from rag_tester.core.models import Event
+from rag_tester.store.repo import Repo
+
+POLL_S = 0.5
+OUTPUT_EVERY_S = 0.5
+OUTPUT_CHARS = 4000
+
+log = logging.getLogger("rag_tester.worker")
+
+
+class _Recorder:
+    """Stores events; joins live output so that the database stays small and quick."""
+
+    def __init__(self, repo: Repo, run_id: int) -> None:
+        self._repo = repo
+        self._run_id = run_id
+        self._text = ""
+        self._sent_at = 0.0
+
+    def __call__(self, event: Event) -> None:
+        if event.kind == "output" and "text" in event.payload:
+            self._text = (self._text + str(event.payload["text"]))[-OUTPUT_CHARS:]
+            if time.monotonic() - self._sent_at >= OUTPUT_EVERY_S:
+                self._flush()
+            return
+        self._flush()
+        self._repo.add_event(self._run_id, event)
+
+    def _flush(self) -> None:
+        if self._text:
+            self._repo.add_event(self._run_id, Event(kind="output", payload={"text": self._text}))
+            self._text = ""
+        self._sent_at = time.monotonic()
+
+
+def _watch_for_cancel(
+    repo: Repo, run_id: int, cancel: threading.Event, stop: threading.Event
+) -> None:
+    while not stop.wait(POLL_S):
+        if repo.cancel_requested(run_id):
+            cancel.set()
+            return
+
+
+def work_once(repo: Repo) -> bool:
+    """Run the queued rehearsal, if there is one."""
+    run = repo.claim_next()
+    if run is None:
+        return False
+    cancel, stop = threading.Event(), threading.Event()
+    watcher = threading.Thread(target=_watch_for_cancel, args=(repo, run.id, cancel, stop))
+    watcher.start()
+    try:
+        done = repo.finished_sections(run.id)
+        verdict = run_rehearsal(run.config, _Recorder(repo, run.id), cancel, done)
+    except Cancelled:
+        repo.cancelled(run.id)
+    except Exception as error:
+        log.exception("Run %s stopped", run.id)
+        repo.interrupt(run.id, f"The tester had a problem: {error}")
+    else:
+        repo.finish(run.id, verdict)
+    finally:
+        stop.set()
+        watcher.join()
+    return True
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    repo = Repo.open(Path(os.environ["TESTER_DATABASE"]))
+    repo.mark_running_as_interrupted()
+    log.info("Waiting for rehearsals")
+    while True:
+        if not work_once(repo):
+            time.sleep(POLL_S)
+
+
+if __name__ == "__main__":
+    main()

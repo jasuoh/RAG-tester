@@ -1,0 +1,79 @@
+"""Runs the sections of a rehearsal in order."""
+
+import threading
+import traceback
+from collections.abc import Callable, Iterator, Mapping
+
+from rag_tester.core.context import RunConfig, RunContext
+from rag_tester.core.models import CheckResult, Event, Section, Status, Verdict
+from rag_tester.core.verdict import verdict
+from rag_tester.sections.setup import setup
+
+SectionFn = Callable[[RunContext], Iterator[CheckResult]]
+
+SECTIONS: dict[Section, SectionFn] = {Section.SETUP: setup}
+NEEDED_BY_ALL = frozenset({"setup.project", "setup.install"})
+
+
+class Cancelled(Exception):
+    """The student stopped the rehearsal."""
+
+
+def run_rehearsal(
+    config: RunConfig,
+    emit: Callable[[Event], None],
+    cancel: threading.Event | None = None,
+    done: Mapping[Section, list[CheckResult]] | None = None,
+) -> Verdict:
+    """Run all chosen sections, reporting each result as soon as it exists."""
+    cancel = cancel or threading.Event()
+    done = done or {}
+    ctx = RunContext(config, emit, cancel)
+    results = [result for section in done.values() for result in section]
+
+    def report(result: CheckResult) -> None:
+        results.append(result)
+        emit(Event(kind="check", payload=result.model_dump(mode="json")))
+
+    for section in Section:
+        if section not in SECTIONS or section not in config.sections or section in done:
+            continue
+        if cancel.is_set():
+            raise Cancelled
+        emit(Event(kind="section", payload={"section": section.value, "state": "running"}))
+        blocked = any(r.id in NEEDED_BY_ALL and r.status == Status.FAIL for r in results)
+        if blocked:
+            report(
+                ctx.result(
+                    f"{section}.not_run",
+                    "Not run",
+                    Status.SKIPPED,
+                    mandatory=section != Section.BONUS,
+                    found="The project could not be installed.",
+                )
+            )
+        else:
+            for result in _guarded(ctx, section):
+                # A cancel kills the running command, which must not look like a failure.
+                if cancel.is_set():
+                    raise Cancelled
+                report(result)
+            if cancel.is_set():
+                raise Cancelled
+        emit(Event(kind="section", payload={"section": section.value, "state": "finished"}))
+    return verdict(results)
+
+
+def _guarded(ctx: RunContext, section: Section) -> Iterator[CheckResult]:
+    """Turn a bug in the tester into a skipped check instead of a failed project."""
+    try:
+        yield from SECTIONS[section](ctx)
+    except Exception:
+        yield ctx.result(
+            f"{section}.tester_error",
+            "The tester itself had a problem",
+            Status.SKIPPED,
+            mandatory=section != Section.BONUS,
+            found="This is a bug in the tester, not in your project. Please report it.",
+            output=traceback.format_exc(),
+        )
