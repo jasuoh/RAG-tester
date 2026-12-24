@@ -1,12 +1,12 @@
 # RAG defense rehearsal: design
 
-Status: draft. Interface and tech stack are still being decided.
+Status: waiting for approval.
 Items marked **(call)** were settled while writing and were not discussed.
 
 ## Intent
 
 A tester for the 42 project "RAG against the machine" (subject v2.0). A student
-runs one command before the defense and learns whether the project would hold up.
+starts a rehearsal in the browser before the defense and learns whether the project would hold up.
 It must show that a project *actually works*, so part of every run is invented on
 the spot and cannot be predicted, hardcoded or tuned for.
 
@@ -36,11 +36,16 @@ the spot and cannot be predicted, hardcoded or tuned for.
 
 Chosen by the project owner: planted facts only. Real-code questions are not built.
 
+| Interface | Trade-off |
+|---|---|
+| **Local web UI in Docker, no CLI (chosen)** | Best for exploring results, isolates student code, same setup everywhere. Needs Docker; first start is a big download. |
+| Terminal only | Least work, but failures and answers are awkward to read. |
+| Hosted website | No install, but runs strangers' code on a server and its timings say nothing about a campus machine. |
+
 ## Constraints
 
 - Black box: use the project only through its commands, files and HTTP port;
   never import its code.
-- Python 3.10+, `uv`, `pydantic` for file formats, `rich` for output. **(call)**
 - The subject does not define what `search` and `answer` print. Ranking is
   therefore judged only on files written by `search_dataset` / `answer_dataset`.
   Single commands must merely run cleanly; `search` must also print the expected
@@ -48,25 +53,51 @@ Chosen by the project owner: planted facts only. Real-code questions are not bui
 
 ## Use
 
-```
-uv run rag-tester <project> --data <attachments>
-    [--only setup,index,search,planted,answers,edge,bonus]
-    [--seed N] [--config FILE] [--keep]
-```
+`docker compose up`, then open `http://localhost:4242`. This start command is the
+only terminal step. A `.env` file names two folders, both mounted read-only:
 
-- `--data`: the folder of subject attachments. The corpus (`vllm-0.10.1`), the
-  four public dataset files and the moulinette are found by name at any depth,
-  because attachment layouts differ. **(call)**
-- `--only`: runs the named sections plus whatever they need (e.g. an index).
-- `--seed`: replays the planted facts. The seed is printed in every report.
-- `--keep`: keeps the temporary copy. Logs are always kept.
-- Exit code 0 when ready, 1 when there is a failure or an incomplete check.
+- the folder holding the student's project(s);
+- the subject attachments. The corpus (`vllm-0.10.1`), four public dataset files
+  and the moulinette are found by name at any depth, as layouts differ. **(call)**
+
+| Page | What you do there |
+|---|---|
+| New rehearsal | Pick a project and sections, fill in bonus commands, optionally enter a seed, start |
+| Live run | Watch each check finish and read its output; cancel |
+| Report | Verdict, each failure's details, planted facts with the file map, answers to read and mark as fine or not |
+| History | Past runs; compare two runs of one project |
+
+- Choosing some sections also runs what they need (e.g. an index).
+- The seed is shown in every report; entering it replays the same planted facts.
+- One rehearsal runs at a time, so timings are not disturbed.
+
+## Tech stack
+
+Docker, web-only and "a bit more advanced" are the owner's choices; the parts are
+proposals.
+
+| Service | Built with | Job |
+|---|---|---|
+| `app` | FastAPI, SQLAlchemy, Alembic; serves the built React page | API, live progress over server-sent events |
+| `worker` | Python, `uv`, `pydantic` | Runs the rehearsal and the student's project |
+| `db` | PostgreSQL | Runs and results, job queue, live-event notifications |
+
+- Page: React, TypeScript, Vite, Tailwind, TanStack Query. Its API types are
+  generated from the server's OpenAPI schema.
+- PostgreSQL also acts as the queue, so no Redis is needed. **(call)**
+- The worker has `git`, `make` and `uv`, is based on Ubuntu so the Ubuntu
+  moulinette runs, and works as a non-root user.
+- The host's Docker socket is never mounted: it would give student code control
+  of the whole machine. **(call)**
+- Only `app` is published, on 127.0.0.1. Package and model caches are volumes.
+- Checks are a plain Python library with no web or database code, so tests can
+  call them directly.
 
 ## Verdicts
 
 - **pass**, **fail** (breaks the subject), **warn** (suspicious or a heuristic),
   **manual** (student must look), **skipped** (missing input).
-- Final line: `READY`, `NOT READY`, or `INCOMPLETE` if a mandatory check was
+- Overall verdict: `READY`, `NOT READY`, or `INCOMPLETE` if a mandatory check was
   skipped, for example because datasets are missing.
 - Bonus results are always shown. If the mandatory part fails they carry the
   note "would not be graded yet", as in subject chapter IX.
@@ -74,7 +105,7 @@ uv run rag-tester <project> --data <attachments>
 ## The run
 
 ### 1. Setup
-- Clone the last commit to a temporary folder; warn about uncommitted changes.
+- Clone the last commit to a temporary folder inside the worker; warn about uncommitted changes.
 - Copy the corpus to `data/raw/` and datasets to
   `data/datasets/{Unanswered,Answered}Questions/`.
 - Run every command from the clone's root with a time limit, and kill its whole
@@ -151,9 +182,9 @@ that yields sources over 2000 characters. Missing folders are simulated by movin
 them aside in the clone.
 
 ### 7. Bonuses
-The subject names no bonus commands, so the student lists theirs in
-`rag-tester.toml` in the project root, or via `--config`. It is read from the
-working folder, so it need not be committed. Unlisted bonuses are skipped and do
+The subject names no bonus commands, so the student enters theirs on the New
+rehearsal page. An optional `rag-tester.toml` in the project's working folder
+prefills the form and need not be committed. Bonuses left empty are skipped and do
 not affect the verdict.
 
 ```toml
@@ -195,9 +226,11 @@ k_field = "k"
 
 ## Report
 
-Sections as shown in the conversation: one line per check, then details for each
-failure (subject reference, expected, found, command, log path), then the
-verdict and seed.
+Sections on the left, their checks in the middle, details of the chosen check on
+the right, as in the mockup the owner saw. Each failure shows the subject
+reference, expected, found, the project's exact command and its full output. For
+a planted fact, a map shows each returned file as a bar, with the fact and the
+returned ranges marked.
 
 ## Testing the tester
 
@@ -205,21 +238,23 @@ verdict and seed.
 - Broken variants must each be caught by the intended check: byte offsets,
   hardcoded public answers, sources over 2000 characters, a traceback on bad
   JSON, a stale index, a stale query cache, a missing Makefile rule.
+- Playwright drives the real page against these fake projects.
+- The owner reviews by outcome: every finished step is delivered with a screenshot
+  of the real running tool and the test results. Mockups do not count.
 - Finally, run it on `jasuoh/42-RAG-against-the-machine` with the real data. The
   planted thresholds (reworded, semantic, answers) are provisional until then.
 
 ## Repository and CI/CD
 
 Requested by the project owner; the details are proposals. Everything lives in
-`jasuoh/RAG-tester`. The interface is still being decided, so frontend jobs
-apply only if a web UI is chosen.
+`jasuoh/RAG-tester`.
 
 | Workflow | When | What |
 |---|---|---|
-| Checks | every push and pull request | `ruff`, `mypy --strict`, `pytest` on Python 3.10 and the newest version, Linux and macOS; frontend lint, types, tests and build |
-| Self-test | every push and pull request | Runs the tester on the correct fake project and on each broken variant; every variant must be caught |
+| Checks | every push and pull request | `ruff`, `mypy --strict`, `pytest`; frontend lint, types, tests and build; Docker image build |
+| Self-test | every push and pull request | Starts the Compose stack and runs the tester, through the page, on the correct fake project and on each broken variant; every variant must be caught |
 | Full rehearsal | weekly and by hand | Planted-fact and edge-case sections on the real vLLM v0.10.1 source, fetched from GitHub, against a real project |
-| Release | version tag | Runs all checks, builds the package, publishes a GitHub release with notes |
+| Release | version tag | Runs all checks, publishes the images to GitHub's container registry and a release with notes |
 | Security | pull requests and weekly | CodeQL and dependency updates through Dependabot |
 
 - 42's datasets and moulinette are never committed, uploaded or used in CI.
@@ -249,7 +284,11 @@ Proposed details:
 
 ## Known limits
 
-- Running a project executes its code with the user's permissions.
+- Student code runs inside the worker container. That protects the host's files,
+  but the container still has internet access.
+- Docker on macOS and Windows runs in a virtual machine, so timings are slower
+  than on a Linux campus machine; the report says so. Memory of 6 GB or more is
+  advised for the model.
 - A full run takes minutes and several GB of disk for torch and the models.
 - Real attachments are still to be supplied. Everything before the final run can
   be built with the mini corpus.
