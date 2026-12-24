@@ -5,7 +5,7 @@ import pytest
 
 from fixtures import make_data, make_student
 from rag_tester.core.corpus import find_data
-from rag_tester.core.workspace import ProjectError, Workspace
+from rag_tester.core.workspace import ProjectError, Workspace, describe_project
 
 
 @pytest.fixture
@@ -101,3 +101,12 @@ def test_index_copy_restores_everything(workspace: Workspace) -> None:
         raise RuntimeError
     assert (workspace.processed / "index").read_text() == "good"
     assert page.is_file()
+
+
+def test_linked_data_is_not_an_uncommitted_file(tmp_path: Path) -> None:
+    """The usual "data/" in .gitignore does not match a link called data."""
+    project = make_student(tmp_path / "student")
+    (tmp_path / "goinfre").mkdir()
+    (project / "data").symlink_to(tmp_path / "goinfre")
+    (project / "notes.txt").write_text("new")
+    assert describe_project(project, tmp_path / "scratch").uncommitted == ["notes.txt"]

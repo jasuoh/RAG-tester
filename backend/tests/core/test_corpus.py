@@ -61,3 +61,10 @@ def test_slice_takes_useful_files_and_repeats(tmp_path: Path) -> None:
     assert chosen != slice_files(corpus, seed=4, count=20)
     assert {path.parts[0] for path in chosen} == {"docs", "vllm"}
     assert len(slice_files(corpus, seed=3, count=300)) == 52
+
+
+def test_corpus_unpacked_into_a_folder_of_the_same_name(tmp_path: Path) -> None:
+    make_data(tmp_path / "vllm-0.10.1")
+    found = find_data([tmp_path])
+    assert found.corpus == tmp_path / "vllm-0.10.1/vllm-0.10.1"
+    assert found.docs_answered is not None

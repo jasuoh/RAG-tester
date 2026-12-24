@@ -39,7 +39,7 @@ searches and answers can find them.
 The subject leaves many choices to you, and so does the tester. Time limits are
 lenient because they depend on the PC, and answer style alone never fails a project.
 
-## How it will work
+## How it works
 
 You need Docker and `make`. One command starts everything, and the rest happens in
 the browser:
@@ -47,6 +47,8 @@ the browser:
 ```bash
 make run PROJECT=~/my-rag
 ```
+
+![A rehearsal while it runs](docs/images/live.png)
 
 Then open <http://localhost:4242> and choose a mode:
 
@@ -70,6 +72,15 @@ flowchart LR
     P[Your project<br>read-only] --> W
 ```
 
+| Command | Does |
+|---|---|
+| `make run PROJECT=~/my-rag` | Starts the tester. Later, `make run` is enough |
+| `make run DATA=~/42-files` | Also looks for 42's files in this folder |
+| `make run STORAGE_DIR=/some/folder` | Uses another folder than goinfre for large files |
+| `make stop` | Stops it, nothing is lost |
+| `make clean` | Also deletes temporary copies |
+| `make fclean` | Also deletes downloads, history and the image |
+
 ### 42's files
 
 The vLLM corpus, the question datasets and the moulinette are **not included**. The
@@ -83,7 +94,7 @@ is missing, you can upload it on the page.
 - [x] Fake student projects that test the tester
 - [x] Running projects safely, database and API
 - [x] Web page: start, live and report
-- [ ] Docker and goinfre storage
+- [x] Docker and goinfre storage
 - [ ] The nine sections above
 - [ ] Quick and Full modes, Continue, history
 - [ ] Automatic checks on GitHub
@@ -91,10 +102,11 @@ is missing, you can upload it on the page.
 
 ## Working on it
 
-You need [uv](https://docs.astral.sh/uv/).
+You need [uv](https://docs.astral.sh/uv/) and Node 24.
 
 ```bash
-cd backend && uv run pytest -n 4
+cd frontend && npm ci && cd ..
+make test
 ```
 
 - [Design](docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md):

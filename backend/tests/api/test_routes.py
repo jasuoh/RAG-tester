@@ -1,4 +1,5 @@
 import shutil
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -115,3 +116,10 @@ def test_page_is_served_for_its_own_addresses(client: TestClient) -> None:
         assert "Rehearsal" in client.get(path).text
     assert client.get("/api/nothing").status_code == 404
     assert "Rehearsal" in client.get("/../../etc/passwd").text
+
+
+def test_times_say_that_they_are_utc(client: TestClient) -> None:
+    """Without it the browser reads them as local time."""
+    run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
+    created = datetime.fromisoformat(client.get(f"/api/runs/{run_id}").json()["created_at"])
+    assert created.utcoffset() == timedelta(0)

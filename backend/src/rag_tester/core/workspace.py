@@ -61,7 +61,12 @@ def describe_project(project: Path, work_dir: Path) -> ProjectInfo:
     return ProjectInfo(
         commit=commit,
         committed_at=datetime.fromisoformat(committed_at),
-        uncommitted=[entry[3:] for entry in status.stdout.split("\0") if entry],
+        uncommitted=[
+            entry[3:]
+            for entry in status.stdout.split("\0")
+            # A new link, such as data on goinfre, is not work somebody forgot.
+            if entry and not (entry.startswith("??") and (project / entry[3:]).is_symlink())
+        ],
     )
 
 

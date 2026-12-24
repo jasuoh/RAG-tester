@@ -58,7 +58,8 @@ def corpus_files(corpus: Path) -> list[Path]:
 def _find_in(root: Path) -> dict[str, Path]:
     found: dict[str, Path] = {}
     for folder, folders, files in _walk(root):
-        if folder.name == CORPUS_NAME:
+        # Unpacking the zip may put the corpus into a folder of the same name.
+        if folder.name == CORPUS_NAME and CORPUS_NAME not in folders:
             folders.clear()
             if corpus_files(folder):
                 found.setdefault("corpus", folder)

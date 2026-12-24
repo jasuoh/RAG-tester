@@ -42,6 +42,7 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 - `frontend/src`: React page; `api` talks to the backend, `styles/theme.css` holds
   all colours
 - `frontend/e2e`: browser tests
+- `docker`: image, Compose file and `prepare.sh`, which picks storage and user
 - `scripts`: all checks at once, and the tester without Docker for development
 - `fixtures/student`: a correct fake project; `fixtures/variants.toml` breaks it in
   one way per entry and names the check that must notice

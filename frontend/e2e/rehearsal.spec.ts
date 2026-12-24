@@ -5,7 +5,7 @@ test("a correct project goes from start to ready", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/");
-  await expect(page.getByText("Last commit")).toBeVisible();
+  await expect(page.getByText(/^Last commit/)).toBeVisible();
   await expectNoSidewaysScroll(page);
   await shot(page, "start");
   await page.getByText("Quick", { exact: true }).click();

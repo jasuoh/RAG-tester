@@ -18,8 +18,9 @@ schema_is_current() {
 }
 
 check pytest backend uv run pytest -n 4
-check ruff backend uv run ruff check . ../scripts
-check format backend uv run ruff format --check . ../scripts
+check docker-tests backend uv run pytest -p no:cacheprovider --rootdir .. ../docker/tests
+check ruff backend uv run ruff check . ../scripts ../docker/tests
+check format backend uv run ruff format --check . ../scripts ../docker/tests
 check mypy backend uv run mypy src tests
 check lint frontend npm run lint
 check types frontend npm run types

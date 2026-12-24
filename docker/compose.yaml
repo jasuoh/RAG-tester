@@ -1,0 +1,38 @@
+name: rag-tester
+
+x-service: &service
+  image: rag-tester
+  user: "${RUN_UID}:${RUN_GID}"
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment:
+    TESTER_PROJECT_NAME: "${PROJECT_NAME}"
+
+services:
+  app:
+    <<: *service
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: [uvicorn, --factory, "rag_tester.api.main:from_env", --host, 0.0.0.0, --port, "4242", --log-level, warning]
+    ports: ["127.0.0.1:4242:4242"]
+    volumes: &volumes
+      - {type: bind, source: "${PROJECT}", target: /student/project, read_only: true}
+      - {type: bind, source: "${DATA}", target: /tester/data, read_only: true}
+      - {type: bind, source: "${STORAGE_DIR}", target: /tester/storage}
+      - {type: bind, source: ../reports, target: /tester/reports}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as r; r.urlopen('http://localhost:4242/api/runs', timeout=4)"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 1s
+    # The browser's live connection would otherwise hold up "make stop".
+    stop_grace_period: 2s
+
+  worker:
+    <<: *service
+    command: [python, -m, rag_tester.worker.main]
+    depends_on:
+      app: {condition: service_healthy}
+    volumes: *volumes
