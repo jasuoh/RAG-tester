@@ -36,6 +36,7 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 - `backend/src/rag_tester/core`: models, verdict, running student projects, reading
   their files, recall
 - `backend/src/rag_tester/sections`: one file per part of a rehearsal
+- `backend/src/rag_tester/planting`: made-up facts and the files that hide them
 - `backend/src/rag_tester/store`: SQLite tables, migrations and `Repo`
 - `backend/src/rag_tester/worker`: runs queued rehearsals
 - `backend/src/rag_tester/api`: FastAPI app, live events, serves the page

@@ -43,3 +43,16 @@ export function ago(date: string): string {
   const hours = Math.round(minutes / 60);
   return hours < 24 ? `${count(hours, "hour")} ago` : `${count(Math.round(hours / 24), "day")} ago`;
 }
+
+export interface Reason {
+  reason?: "file_never_returned" | "wrong_part" | "ranked_low";
+  rank?: number;
+}
+
+/** Why a search did not count as a hit. */
+export function explain({ reason, rank }: Reason): string {
+  if (reason === "ranked_low") return `Found, but only at place ${rank}`;
+  if (reason === "wrong_part") return "Right file, but another part of it";
+  if (reason === "file_never_returned") return "The right file was never returned";
+  return "Not in the best 5";
+}

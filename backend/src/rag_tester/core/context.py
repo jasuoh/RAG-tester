@@ -11,6 +11,7 @@ from rag_tester.core.corpus import DataFiles, find_data, slice_files
 from rag_tester.core.models import CheckResult, Event, Mode, Section, Status
 from rag_tester.core.process import CommandResult, run_command, student_env
 from rag_tester.core.workspace import Workspace
+from rag_tester.planting.facts import Planting
 
 
 class SearchBonus(BaseModel):
@@ -53,6 +54,14 @@ class RunConfig(BaseModel):
     bonus: BonusConfig = Field(default_factory=BonusConfig)
 
 
+class Planted(BaseModel):
+    """The made-up facts and whether they are in the whole corpus or the slice."""
+
+    planting: Planting
+    where: str
+    ran: CommandResult
+
+
 class RunContext:
     """The project's private copy and the tools to run it."""
 
@@ -66,6 +75,8 @@ class RunContext:
         self.emit = emit
         self.cancel = cancel or threading.Event()
         self.data: DataFiles = find_data(config.data_roots)
+        self.first_index_s: float | None = None
+        self.planted: Planted | None = None
         self._ws: Workspace | None = None
 
     @property

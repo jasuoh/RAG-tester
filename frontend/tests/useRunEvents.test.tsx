@@ -50,6 +50,13 @@ test("collects sections, checks, the command and its output", () => {
   expect(result.current.checks.map((c) => c.id)).toEqual(["setup.files"]);
 });
 
+test("shows planted facts as they are found", () => {
+  const { result } = renderHook(() => useRunEvents(3));
+  last().send(1, "progress", { facts: ["open", "open"] });
+  last().send(2, "progress", { facts: ["found", "missed"] });
+  expect(result.current.facts).toEqual(["found", "missed"]);
+});
+
 test("a new command starts with empty output", () => {
   const { result } = renderHook(() => useRunEvents(3));
   last().send(1, "output", { text: "old" });

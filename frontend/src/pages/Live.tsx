@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { type RunView, useCancel } from "../api/client";
 import { useRunEvents } from "../api/useRunEvents";
 import { CommandBox } from "../components/CommandBox";
-import { FactBall } from "../components/FactBall";
+import { FactBall, type FactState } from "../components/FactBall";
 import { sectionNote, sectionStatus, SectionList } from "../components/SectionList";
 import { StatusIcon } from "../components/StatusIcon";
 import { Button, Page, Panel, Problem } from "../components/ui";
@@ -15,6 +15,12 @@ function useNow(): number {
     return () => clearInterval(timer);
   }, []);
   return now;
+}
+
+function factLine(facts: FactState[]): string {
+  const found = facts.filter((fact) => fact === "found").length;
+  if (facts.includes("open")) return `${count(facts.length, "made-up fact")} hidden in the corpus, shown as large dots.`;
+  return `${found} of ${facts.length} hidden facts found.`;
 }
 
 export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
@@ -65,11 +71,15 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
               </p>
             </div>
             <p className="text-[15px] text-mute">
-              {live.timing ? "Measuring speed, so the ball stands still." : "Finished checks are saved, even if you are logged out."}
+              {live.timing
+                ? "Measuring speed, so the ball stands still."
+                : live.facts.length > 0
+                  ? factLine(live.facts)
+                  : "Finished checks are saved, even if you are logged out."}
             </p>
           </div>
           <div className="mx-auto h-[230px] w-[250px] shrink-0 sm:mx-0">
-            <FactBall facts={[]} paused={live.timing} />
+            <FactBall facts={live.facts} paused={live.timing} />
           </div>
         </section>
         <Panel title="Latest results">

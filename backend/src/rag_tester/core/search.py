@@ -45,9 +45,10 @@ def search_dataset(
     *,
     timeout_s: float = 300,
     timed: bool = False,
+    scope: str = UNANSWERED,
 ) -> SearchRun:
     """Search an existing dataset file and check the result."""
-    folder = ctx.ws.data / "output/search_results" / UNANSWERED
+    folder = ctx.ws.data / "output/search_results" / scope
     path = folder / dataset.name
     path.unlink(missing_ok=True)
     root = ctx.ws.root
@@ -74,7 +75,8 @@ def search_questions(
     extra: Sequence[str] = (),
     *,
     timeout_s: float = 300,
+    scope: str = UNANSWERED,
 ) -> SearchRun:
-    """Search our own questions."""
+    """Search our own questions. `scope` is the name of the output folder."""
     dataset = write_dataset(ctx, questions)
-    return search_dataset(ctx, dataset, questions, k, extra, timeout_s=timeout_s)
+    return search_dataset(ctx, dataset, questions, k, extra, timeout_s=timeout_s, scope=scope)

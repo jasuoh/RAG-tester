@@ -1,21 +1,12 @@
 import type { Check } from "../api/client";
-import { count } from "../words";
+import { count, explain, type Reason } from "../words";
 
-interface Miss {
+interface Miss extends Reason {
   question: string;
   expected: { file_path: string; first_character_index: number; last_character_index: number };
-  reason?: "file_never_returned" | "wrong_part" | "ranked_low";
-  rank?: number;
 }
 
 const SHOWN = 10;
-
-function explain({ reason, rank }: Miss): string {
-  if (reason === "ranked_low") return `Found, but only at place ${rank}`;
-  if (reason === "wrong_part") return "Right file, but another part of it";
-  if (reason === "file_never_returned") return "The file is not in the best 50";
-  return "Not in the best 5";
-}
 
 /** Lists the questions a search missed and why. */
 export function Misses({ check }: { check: Check }) {

@@ -64,10 +64,12 @@ def index(ctx: RunContext) -> Iterator[CheckResult]:
         return
 
     note = ""
+    ctx.first_index_s = ran.duration_s
     if ran.duration_s > WARN_AFTER_S and _size(models) - before > DOWNLOAD_BYTES:
         again = index_corpus(ctx)
         if again.returncode == 0 and again.clean:
             ran, note = again, " without the download of a model"
+            ctx.first_index_s = ran.duration_s
     load = pc_load()
     yield ctx.result(
         "index.time",

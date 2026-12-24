@@ -1,4 +1,5 @@
 import { useEffect, useReducer } from "react";
+import type { FactState } from "../components/FactBall";
 import type { Check, RunState, Verdict } from "./client";
 
 const OUTPUT_CHARS = 6000;
@@ -20,6 +21,7 @@ export interface LiveRun {
   command: string[] | null;
   output: string;
   timing: boolean;
+  facts: FactState[];
   ended: boolean;
 }
 
@@ -32,6 +34,7 @@ const START: LiveRun = {
   command: null,
   output: "",
   timing: false,
+  facts: [],
   ended: false,
 };
 
@@ -63,6 +66,8 @@ function reduce(run: LiveRun, { kind, data }: Message): LiveRun {
         : { ...run, output: (run.output + String(data.text)).slice(-OUTPUT_CHARS) };
     case "timing":
       return { ...run, timing: data.active === true };
+    case "progress":
+      return Array.isArray(data.facts) ? { ...run, facts: data.facts as FactState[] } : run;
     case "end":
       return { ...run, timing: false, ended: true };
     default:
