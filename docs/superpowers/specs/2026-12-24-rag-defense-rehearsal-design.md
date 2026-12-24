@@ -1,6 +1,6 @@
 # RAG defense rehearsal: design
 
-Status: waiting for approval.
+Status: draft. Interface and tech stack are still being decided.
 Items marked **(call)** were settled while writing and were not discussed.
 
 ## Intent
@@ -207,6 +207,26 @@ verdict and seed.
   JSON, a stale index, a stale query cache, a missing Makefile rule.
 - Finally, run it on `jasuoh/42-RAG-against-the-machine` with the real data. The
   planted thresholds (reworded, semantic, answers) are provisional until then.
+
+## Repository and CI/CD
+
+Requested by the project owner; the details are proposals. Everything lives in
+`jasuoh/RAG-tester`. The interface is still being decided, so frontend jobs
+apply only if a web UI is chosen.
+
+| Workflow | When | What |
+|---|---|---|
+| Checks | every push and pull request | `ruff`, `mypy --strict`, `pytest` on Python 3.10 and the newest version, Linux and macOS; frontend lint, types, tests and build |
+| Self-test | every push and pull request | Runs the tester on the correct fake project and on each broken variant; every variant must be caught |
+| Full rehearsal | weekly and by hand | Planted-fact and edge-case sections on the real vLLM v0.10.1 source, fetched from GitHub, against a real project |
+| Release | version tag | Runs all checks, builds the package, publishes a GitHub release with notes |
+| Security | pull requests and weekly | CodeQL and dependency updates through Dependabot |
+
+- 42's datasets and moulinette are never committed, uploaded or used in CI.
+- Workflows get read-only permissions, except the release job.
+- Also: README with badges and a sample report, issue forms, a pull request
+  template, a contributing guide, a changelog and a license.
+- Branch protection is a repository setting the owner has to switch on.
 
 ## Known limits
 
