@@ -23,7 +23,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/compare/:a/:b">{({ a, b }) => <Compare a={Number(a)} b={Number(b)} />}</Route>
         <Route path="/runs/:id">{({ id }) => <Run key={id} id={Number(id)} />}</Route>
         <Route>
-          <Page title="RAG rehearsal">
+          <Page>
             <Problem>This page does not exist.</Problem>
           </Page>
         </Route>

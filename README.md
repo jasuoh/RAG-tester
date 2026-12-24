@@ -1,11 +1,11 @@
-# Zorvex
+# Ragvex
 
 > *The Zorvex cache evicts entries after exactly 4817 seconds.*
 
-There is no Zorvex cache. We made it up and hid it in the vLLM source code.
+There is no Zorvex cache. Ragvex made it up and hid it in the vLLM source code.
 **Does your RAG find it?**
 
-Zorvex rehearses your defense of the 42 project "RAG against the machine". Public
+Ragvex rehearses your defense of the 42 project "RAG against the machine". Public
 questions can be tuned for. Twenty facts that did not exist a minute ago cannot.
 
 ![A rehearsal while it runs](docs/images/live.png)
@@ -66,7 +66,7 @@ for 42's files.
 <summary>Fill in your bonuses with a file</summary>
 
 The subject names no commands for bonuses, so you enter yours on the page. A
-`rag-tester.toml` in your project does it for you:
+`ragvex.toml` in your project does it for you:
 
 ```toml
 [bonus.semantic]

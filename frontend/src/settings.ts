@@ -6,7 +6,7 @@ interface Stored {
   effects: boolean;
 }
 
-const KEY = "rag-tester";
+const KEY = "ragvex";
 const listeners = new Set<() => void>();
 
 function read(): Stored {

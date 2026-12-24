@@ -81,16 +81,16 @@ def test_storage_order(prepare: Prepare, tmp_path: Path, home: Path, goinfre: Pa
 
     (tmp_path / "repo" / ".env").unlink()
     prepare(PROJECT=project)
-    assert saved(tmp_path)["STORAGE_DIR"] == str(goinfre / "rag-tester")
+    assert saved(tmp_path)["STORAGE_DIR"] == str(goinfre / "ragvex")
 
     shutil.rmtree(goinfre)
     (home / "goinfre").mkdir()
     prepare(PROJECT=project)
-    assert saved(tmp_path)["STORAGE_DIR"] == str(home / "goinfre" / "rag-tester")
+    assert saved(tmp_path)["STORAGE_DIR"] == str(home / "goinfre" / "ragvex")
 
     shutil.rmtree(home / "goinfre")
     result = prepare(PROJECT=project)
-    assert saved(tmp_path)["STORAGE_DIR"] == str(home / ".cache" / "rag-tester")
+    assert saved(tmp_path)["STORAGE_DIR"] == str(home / ".cache" / "ragvex")
     assert "goinfre was not found" in result.stdout
 
 

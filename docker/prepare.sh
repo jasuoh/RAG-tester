@@ -77,9 +77,9 @@ if [ -n "$wanted_storage" ]; then
     storage=$(absolute "$wanted_storage")
     chosen=1
 elif [ -n "$goinfre" ]; then
-    storage=$goinfre/rag-tester
+    storage=$goinfre/ragvex
 else
-    storage=$HOME/.cache/rag-tester
+    storage=$HOME/.cache/ragvex
     echo "goinfre was not found, so several GB go to $storage."
     echo "Choose another folder with: make run STORAGE_DIR=/some/folder"
 fi

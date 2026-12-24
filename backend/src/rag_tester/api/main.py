@@ -52,7 +52,7 @@ def create_app(settings: Settings) -> FastAPI:
     repo = Repo.open(settings.database)
     if settings.reports is not None:
         load_reports(settings.reports, repo, make_config(settings, "work"))
-    app = FastAPI(title="RAG tester", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Ragvex", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
     async def refuse_other_websites(

@@ -154,7 +154,7 @@ def test_try_shows_the_output(project: MakeContext) -> None:
 
 def test_load_bonus(tmp_path: Path) -> None:
     assert load_bonus(tmp_path) is None
-    file = tmp_path / "rag-tester.toml"
+    file = tmp_path / "ragvex.toml"
     file.write_text('[bonus.http]\ncommand = "serve"\n[bonus.caching]\nenabled = true\n')
     loaded = load_bonus(tmp_path)
     assert loaded is not None and loaded.http.command == "serve" and loaded.caching.enabled
@@ -169,6 +169,6 @@ def test_load_bonus(tmp_path: Path) -> None:
     ],
 )
 def test_bad_toml(tmp_path: Path, text: str, problem: str) -> None:
-    (tmp_path / "rag-tester.toml").write_text(text)
+    (tmp_path / "ragvex.toml").write_text(text)
     with pytest.raises(BonusError, match=problem):
         load_bonus(tmp_path)

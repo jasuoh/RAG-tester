@@ -71,7 +71,7 @@ function Numbers({ numbers }: { numbers: Comparison["changes"]["numbers"] }) {
 export function Compare({ a, b }: { a: number; b: number }) {
   const { data, error } = useCompare(a, b);
   return (
-    <Page title="What changed">
+    <Page note="What changed">
       {error && <Problem>{error.message}</Problem>}
       {data && (
         <div className="grid items-start gap-[18px] lg:grid-cols-2">

@@ -20,14 +20,14 @@ export function Button({ quiet, className = "", ...rest }: ButtonProps) {
   return <button type="button" className={`rounded-full px-5 py-2.5 text-[15px] font-semibold disabled:opacity-50 ${look} ${className}`} {...rest} />;
 }
 
-export function Page({ title, note, actions, children }: { title: string; note?: string; actions?: ReactNode; children: ReactNode }) {
+export function Page({ note, actions, children }: { note?: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <>
       <div className="glow" />
       <div className="mx-auto max-w-[1320px] px-3.5 pt-4 pb-14 md:px-8 md:pt-6">
         <header className="relative z-10 flex flex-wrap items-center gap-x-3.5 gap-y-2 px-1 pb-5">
           <Link href="/" className="text-[17px] font-semibold">
-            {title}
+            Ragvex
           </Link>
           {note && <span className="text-mute">{note}</span>}
           <div className="ml-auto flex items-center gap-2.5">

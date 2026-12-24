@@ -1,6 +1,6 @@
 # Agent guide
 
-A web tool in Docker that rehearses the defense of the 42 project "RAG against
+Ragvex: a web tool in Docker that rehearses the defense of the 42 project "RAG against
 the machine". Read first:
 
 - Design: `docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md`
@@ -68,6 +68,8 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
 
 ## Rules
 
+- Users see the name Ragvex. The repository and the Python package keep the older name
+  `RAG-tester`.
 - Push only to `jasuoh/RAG-tester`. Work happens on `main`; open a pull request
   only when the owner asks.
 - Commits carry only the owner's git identity: no co-author, session or tool

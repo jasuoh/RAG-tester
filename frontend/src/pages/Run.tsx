@@ -12,6 +12,6 @@ export function Run({ id }: { id: number }) {
   const refresh = useCallback(() => void queries.invalidateQueries(), [queries]);
   if (run.data) return isActive(run.data.state) ? <Live run={run.data} onEnd={refresh} /> : <Report run={run.data} />;
   return (
-    <Page title="RAG rehearsal">{run.error ? <Problem>{run.error.message}</Problem> : <p className="text-mute">Loading</p>}</Page>
+    <Page>{run.error ? <Problem>{run.error.message}</Problem> : <p className="text-mute">Loading</p>}</Page>
   );
 }

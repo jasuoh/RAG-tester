@@ -114,7 +114,6 @@ export function Report({ run }: { run: RunView }) {
 
   return (
     <Page
-      title="RAG rehearsal"
       note={`${MODE_NAMES[run.mode]}, ${clock(seconds)}${run.commit ? `, commit ${run.commit.slice(0, 7)}` : ""}, seed ${run.seed}`}
       actions={
         <Link href="/" className="rounded-full bg-button px-5 py-2.5 text-[15px] font-semibold text-button-ink">

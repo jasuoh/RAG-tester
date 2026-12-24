@@ -1,7 +1,7 @@
-name: rag-tester
+name: ragvex
 
 x-service: &service
-  image: rag-tester
+  image: ragvex
   user: "${RUN_UID}:${RUN_GID}"
   init: true
   cap_drop: [ALL]

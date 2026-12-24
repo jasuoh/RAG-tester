@@ -1,6 +1,6 @@
 # Glossary
 
-The words of this project. Code, tests, page and docs use them in this sense.
+The words of Ragvex. Code, tests, page and docs use them in this sense.
 
 **Rehearsal**: one complete test of a project, like the defense at 42. Also called a
 run once it is stored. _Avoid_: job, session.

@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-FILE = "rag-tester.toml"
+FILE = "ragvex.toml"
 
 Form = Literal["semantic", "hybrid", "http"]
 
@@ -54,7 +54,7 @@ class Tried(BaseModel):
 
 
 def load_bonus(project: Path) -> BonusConfig | None:
-    """Read `rag-tester.toml` from the student's folder, if there is one."""
+    """Read `ragvex.toml` from the student's folder, if there is one."""
     try:
         content: dict[str, Any] = tomllib.loads((project / FILE).read_text("utf-8"))
     except FileNotFoundError:

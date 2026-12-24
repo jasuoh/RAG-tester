@@ -15,7 +15,7 @@ export const NO_BONUS: Bonus = {
   http: { command: "", search_path: "/search", answer_path: "/answer", query_field: "query", k_field: "k" },
 };
 
-const KEY = "rag-tester-bonus";
+const KEY = "ragvex-bonus";
 
 /** The commands used last time on this PC. */
 export function savedBonus(): Bonus {

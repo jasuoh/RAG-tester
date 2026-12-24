@@ -87,7 +87,7 @@ export function Start() {
   }
 
   return (
-    <Page title="New rehearsal">
+    <Page note="New rehearsal">
       <div className="grid items-start gap-[18px] lg:grid-cols-[1fr_360px]">
         <div className="grid gap-[18px]">
           {project.error && <Problem>{project.error.message}</Problem>}
@@ -126,7 +126,7 @@ export function Start() {
           {withBonus && (
             <Panel title="Your bonuses">
               <p className="mb-5 text-mute">
-                Leave out what you did not build. A <code className="font-mono text-[13px]">rag-tester.toml</code> in your project fills this in.
+                Leave out what you did not build. A <code className="font-mono text-[13px]">ragvex.toml</code> in your project fills this in.
               </p>
               {view?.bonus_problem && (
                 <div className="mb-5">

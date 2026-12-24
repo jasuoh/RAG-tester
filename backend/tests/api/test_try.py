@@ -62,13 +62,13 @@ def test_unknown_trial(client: TestClient) -> None:
 
 def test_bonus_file_prefills_the_form(client: TestClient, settings: Settings) -> None:
     assert client.get("/api/project").json()["bonus"] is None
-    file: Path = settings.project / "rag-tester.toml"
+    file: Path = settings.project / "ragvex.toml"
     file.write_text('[bonus.semantic]\nsearch_args = "--method semantic"\n')
     view = client.get("/api/project").json()
     assert view["bonus"]["semantic"]["search_args"] == "--method semantic"
 
 
 def test_bad_toml_is_reported_on_the_page(client: TestClient, settings: Settings) -> None:
-    (settings.project / "rag-tester.toml").write_text("[bonus")
+    (settings.project / "ragvex.toml").write_text("[bonus")
     view = client.get("/api/project").json()
-    assert view["bonus"] is None and "rag-tester.toml" in view["bonus_problem"]
+    assert view["bonus"] is None and "ragvex.toml" in view["bonus_problem"]

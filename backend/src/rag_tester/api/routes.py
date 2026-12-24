@@ -41,7 +41,7 @@ class ProjectView(BaseModel):
     free_bytes: int
     needed_bytes: int
     load: float = Field(description="Average load per processor; above 1 the PC is busy.")
-    bonus: BonusConfig | None = Field(default=None, description="From rag-tester.toml.")
+    bonus: BonusConfig | None = Field(default=None, description="From ragvex.toml.")
     bonus_problem: str | None = None
     broken_links: list[str] = Field(default_factory=list)
 

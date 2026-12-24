@@ -349,7 +349,7 @@ export interface components {
              * @description Average load per processor; above 1 the PC is busy.
              */
             load: number;
-            /** @description From rag-tester.toml. */
+            /** @description From ragvex.toml. */
             bonus?: components["schemas"]["BonusConfig"] | null;
             /** Bonus Problem */
             bonus_problem?: string | null;

@@ -379,7 +379,7 @@ Both sources were checked while designing:
 
 ### 9. Bonuses
 The subject names no bonus commands, so the student enters theirs on the New
-rehearsal page. An optional `rag-tester.toml` in the project's working folder
+rehearsal page. An optional `ragvex.toml` in the project's working folder
 prefills the form and need not be committed. Bonuses left empty are skipped and do
 not affect the verdict.
 

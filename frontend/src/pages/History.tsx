@@ -39,7 +39,7 @@ export function History() {
   const [older, newer] = picked.toSorted((a, b) => a - b);
 
   return (
-    <Page title="Past runs">
+    <Page note="Past runs">
       {runs.error && <Problem>{runs.error.message}</Problem>}
       {runs.data?.length === 0 && (
         <Panel>

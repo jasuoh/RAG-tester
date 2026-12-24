@@ -50,7 +50,6 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
 
   return (
     <Page
-      title="RAG rehearsal"
       note={`${MODE_NAMES[run.mode]}, ${clock(used)} so far, ${minutes > 0 ? `about ${count(minutes, "minute")} left` : "nearly done"}`}
       actions={
         <Button onClick={() => cancel.mutate()} disabled={cancel.isPending || cancel.isSuccess}>
