@@ -55,6 +55,7 @@ def main() -> None:
         try:
             server = [sys.executable, "-m", "uvicorn", "--factory", "rag_tester.api.main:from_env"]
             server += ["--port", str(args.port), "--log-level", "warning"]
+            server += ["--timeout-graceful-shutdown", "2"]
             subprocess.run(server, env=env, check=False)
         except KeyboardInterrupt:
             pass

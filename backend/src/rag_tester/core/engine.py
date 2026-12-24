@@ -9,6 +9,7 @@ from rag_tester.core.context import RunConfig, RunContext
 from rag_tester.core.models import CheckResult, Event, Section, Status, Verdict
 from rag_tester.core.verdict import verdict
 from rag_tester.sections.edge import edge
+from rag_tester.sections.fuzz import fuzz
 from rag_tester.sections.index import index
 from rag_tester.sections.planted import planted
 from rag_tester.sections.public import public
@@ -22,6 +23,7 @@ SECTIONS: dict[Section, SectionFn] = {
     Section.PUBLIC: public,
     Section.PLANTED: planted,
     Section.EDGE: edge,
+    Section.FUZZ: fuzz,
 }
 NEEDED_BY_ALL = frozenset({"setup.project", "setup.install", "index.run"})
 BLOCKING = frozenset({Status.FAIL, Status.SKIPPED})
