@@ -82,3 +82,17 @@ test.each([
 ])("reads the colour %s, also as the build shortens it", (text, wanted) => {
   expect(rgb(text)).toEqual(wanted);
 });
+
+test("rests while the page scrolls, then flows on", () => {
+  render(<Metal still={false} />);
+  const at = (now: number) => {
+    vi.spyOn(performance, "now").mockReturnValue(now);
+    draw.mockClear();
+    (frame.mock.lastCall as unknown as [(now: number) => void])[0](now);
+    return draw.mock.calls.length;
+  };
+  expect(at(1000)).toBe(1);
+  fireEvent.scroll(document);
+  expect(at(1100)).toBe(0);
+  expect(at(1400)).toBe(1);
+});

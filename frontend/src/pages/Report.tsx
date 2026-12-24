@@ -51,6 +51,9 @@ function Details({ check, indent }: { check: Check; indent?: boolean }) {
   );
 }
 
+/** What passed or was only an extra can wait until somebody asks. */
+const needsALook = (check: Check) => check.status !== "pass" && !(check.status === "skipped" && check.mandatory === false);
+
 const urgency = (check: Check) => (check.status === "fail" ? 0 : check.status === "warn" ? 1 : 2);
 
 const sorted = (checks: Check[]) => checks.toSorted((a, b) => urgency(a) - urgency(b));
@@ -114,13 +117,17 @@ export function Report({ run }: { run: RunView }) {
   const wide = useWide();
   const inSection = (section?: Section) => run.checks.filter((check) => check.section === section);
   const [open, setOpen] = useState(first?.id);
-  const shown = inSection(selected);
+  const [all, setAll] = useState(false);
+  const inList = inSection(selected);
+  const shown = all ? inList : inList.filter(needsALook);
+  const hidden = inList.length - shown.length;
   // Beside the list there is always room for one check.
   const beside = wide ? (shown.find((check) => check.id === open) ?? sorted(shown)[0]) : undefined;
   const facts = plantedFacts(run.checks);
   const go = (check: Check) => {
     setSelected(check.section);
     setOpen(check.id);
+    if (!needsALook(check)) setAll(true);
   };
 
   const items = run.planned_sections.map((section) => {
@@ -133,7 +140,6 @@ export function Report({ run }: { run: RunView }) {
       status: done ? sectionStatus(checks) : ("skipped" as const),
       seconds: took,
       note: done ? sectionNote(checks) : "Not finished",
-      checks,
     };
   });
 
@@ -189,12 +195,18 @@ export function Report({ run }: { run: RunView }) {
         </div>
         <SectionList items={items} selected={selected} onSelect={setSelected} />
         {selected && (
-          <section className="glass self-start px-6 py-6 md:px-8">
+          <section className={`glass self-start px-6 py-6 md:px-8 ${beside ? "" : "xl:col-span-2"}`}>
             <h2 className="mb-2 text-2xl font-semibold tracking-tight">{SECTION_NAMES[selected]}</h2>
             {selected === "bonus" && failures.length > 0 && (
               <p className="mb-3 text-fact-ink">42 only grades bonuses if the whole mandatory part works. Fix the failures first.</p>
             )}
+            {shown.length === 0 && inList.length > 0 && <p className="mb-2 text-mute">{sectionNote(inList)}</p>}
             <CheckList checks={shown} open={wide ? beside?.id : open} onOpen={setOpen} beside={wide} />
+            {(hidden > 0 || all) && (
+              <button type="button" onClick={() => setAll(!all)} className="mt-2 text-mute underline underline-offset-3 hover:text-ink">
+                {all ? "Show only what needs a look" : `Show ${shown.length ? "" : "all "}${hidden} ${shown.length ? "more " : ""}${hidden === 1 ? "check" : "checks"}`}
+              </button>
+            )}
           </section>
         )}
         {beside && (

@@ -3,6 +3,7 @@ import { type Comparison, type RunSummary, useCompare } from "../api/client";
 import { scoreChange } from "../change";
 import { ChangeMark } from "../components/ChangeMark";
 import { Bar, type Score, scores } from "../components/Scores";
+import { More } from "../components/More";
 import { StatusIcon } from "../components/StatusIcon";
 import { Page, Panel, Problem } from "../components/ui";
 import { count, day, MODE_NAMES, runName, runStatus, SECTION_NAMES } from "../words";
@@ -82,7 +83,8 @@ function MainNumbers({ a, b }: { a: Score[]; b: Score[] }) {
 
 function OtherNumbers({ numbers }: { numbers: Comparison["changes"]["numbers"] }) {
   return (
-    <Panel title="More numbers" className="lg:col-span-2">
+    <section className="glass px-6 py-3 lg:col-span-2">
+      <More title="More numbers" note={count(numbers.length, "number")}>
       <table className="w-full table-fixed text-left">
         <thead className="text-mute">
           <tr>
@@ -101,7 +103,8 @@ function OtherNumbers({ numbers }: { numbers: Comparison["changes"]["numbers"] }
           ))}
         </tbody>
       </table>
-    </Panel>
+      </More>
+    </section>
   );
 }
 

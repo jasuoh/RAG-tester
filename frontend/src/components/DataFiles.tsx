@@ -13,13 +13,18 @@ const FILES: { name: string; keys: string[]; missing: string; fine?: boolean }[]
   { name: "Moulinette", keys: ["moulinette"], missing: "Not found, we calculate recall" },
 ];
 
+const found = (files: Record<string, boolean>, keys: string[]) => keys.every((key) => files[key]);
+
+/** Whether nothing is missing that a student should add. */
+export const filesFound = (files: Record<string, boolean>) => FILES.every(({ keys, fine }) => fine || found(files, keys));
+
 /** Shows which of 42's files were found and takes the missing ones. */
 export function DataFiles({ files }: { files: Record<string, boolean> }) {
   const upload = useUpload();
   const [over, setOver] = useState(false);
   const items = FILES.map(({ name, keys, missing, fine }) => {
-    const found = keys.every((key) => files[key]);
-    return { ok: found || fine === true, name, text: found ? "Found" : missing };
+    const here = found(files, keys);
+    return { ok: here || fine === true, name, text: here ? "Found" : missing };
   });
 
   const send = (list: FileList | null) => {

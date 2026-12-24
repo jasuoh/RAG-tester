@@ -56,6 +56,7 @@ test("details stand beside the list where there is room", async () => {
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("min-width"), addEventListener() {}, removeEventListener() {} }));
   const checks = ["One", "Two"].map((title) => ({ id: title, title, section: "setup", status: "pass", found: `${title} was found` }));
   show({ ...run, state: "finished", verdict: "ready", checks } as unknown as RunView);
+  await userEvent.click(screen.getByRole("button", { name: "Show all 2 checks" }));
   expect(screen.getByRole("region", { name: "One" }).textContent).toContain("One was found");
   await userEvent.click(screen.getByRole("button", { name: /Two/ }));
   expect(screen.getByRole("region", { name: "Two" }).textContent).toContain("Two was found");
@@ -81,4 +82,18 @@ test("the result stays in the bar when it is scrolled away", async () => {
   expect(bar.textContent).toContain("Docs71.0%");
   act(() => seen([{ isIntersecting: true }]));
   expect(screen.queryByRole("group", { name: "Result" })).toBeNull();
+});
+
+test("only what needs a look is listed at first", async () => {
+  const checks = [
+    { id: "a", title: "Broken", section: "setup", status: "fail" },
+    { id: "b", title: "Fine", section: "setup", status: "pass" },
+    { id: "c", title: "Extra", section: "setup", status: "skipped", mandatory: false },
+  ];
+  show({ ...run, state: "finished", verdict: "not_ready", checks } as unknown as RunView);
+  expect(screen.getByRole("button", { name: /Broken ?Hide/ })).toBeTruthy();
+  expect(screen.queryByText("Fine")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Show 2 more checks" }));
+  expect(screen.getByText("Fine")).toBeTruthy();
+  expect(screen.getByText("Extra")).toBeTruthy();
 });

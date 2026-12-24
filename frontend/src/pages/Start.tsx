@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { isActive, type Project, type RunSummary, type Section, useProject, useRun, useRuns, useStart } from "../api/client";
+import { isActive, type Project, type Section, useProject, useRuns, useStart } from "../api/client";
 import { type Bonus, BonusForm, saveBonus, savedBonus } from "../components/BonusForm";
-import { DataFiles } from "../components/DataFiles";
+import { DataFiles, filesFound } from "../components/DataFiles";
 import { Facts } from "../components/Facts";
 import { Button, Page, Panel, Problem } from "../components/ui";
 import { FactBall, type FactState } from "../components/FactBall";
-import { Scores } from "../components/Scores";
+import { More } from "../components/More";
 import { StatusIcon } from "../components/StatusIcon";
 import { ago, count, runName, runStatus, SECTION_NAMES, SECTION_TEXTS } from "../words";
 
@@ -30,51 +30,13 @@ function gigabytes(bytes: number): string {
   return `${Math.floor(bytes / 1e9)} GB`;
 }
 
-const ANSWERS = [
-  { status: "pass", name: "Ready", text: "No mandatory check failed." },
-  { status: "fail", name: "Not ready yet", text: "Something mandatory failed. You see what, and the command that shows it." },
-  { status: "skipped", name: "Not complete", text: "Something could not be checked, such as 42's questions without their files." },
-] as const;
-
-/** The numbers of the newest finished run, or what to expect from the first. */
-function LastRun({ runs }: { runs: RunSummary[] }) {
-  const last = runs.find((run) => run.state === "finished");
-  const run = useRun(last?.id ?? 0);
-  const [, navigate] = useLocation();
-  if (!last)
-    return (
-      <Panel title="What you get" className="flex-1">
-        <ul className="grid gap-3">
-          {ANSWERS.map(({ status, name, text }) => (
-            <li key={name} className="grid grid-cols-[30px_1fr]">
-              <StatusIcon status={status} />
-              <b className="font-semibold">{name}</b>
-              <span className="col-start-2 text-mute">{text}</span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    );
-  return (
-    <section className="glass flex-1 px-6 py-6">
-      <h2 className="mb-2.5 text-lg font-semibold">
-        Last result: {runName(last)}
-      </h2>
-      <div className="-mx-4">
-        <Scores checks={run.data?.checks ?? []} columns="2xl:grid-cols-3" onSelect={() => navigate(`/runs/${last.id}`)} />
-      </div>
-    </section>
-  );
-}
-
 /** Nothing is hidden yet, so every fact is still open. */
 const HIDDEN = Array<FactState>(20).fill("open");
 
-function ProjectHead({ project, busy }: { project: Project; busy: boolean }) {
+function ProjectHead({ project }: { project: Project }) {
   const changed = project.uncommitted ?? [];
   const links = project.broken_links ?? [];
   return (
-    <div className="flex items-start justify-between gap-6">
       <div className="min-w-0">
         <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight break-all md:text-[56px]">{project.name}</h1>
         {project.commit && project.committed_at && (
@@ -98,10 +60,6 @@ function ProjectHead({ project, busy }: { project: Project; busy: boolean }) {
           </p>
         )}
       </div>
-      <div className="-my-2 hidden size-[190px] shrink-0 sm:block xl:size-[150px] 2xl:size-[290px]">
-        <FactBall facts={HIDDEN} paused={busy} />
-      </div>
-    </div>
   );
 }
 
@@ -118,6 +76,10 @@ export function Start() {
 
   const [entered, setEntered] = useState<Bonus>();
   const bonus = entered ?? view?.bonus ?? savedBonus();
+
+  const bonuses = [bonus.semantic?.search_args, bonus.hybrid?.search_args, bonus.http?.command, bonus.incremental?.enabled, bonus.caching?.enabled].filter(Boolean).length;
+  const busy = view !== undefined && view.load >= 0.7;
+  const fine = view !== undefined && !lowDisk && !busy && filesFound(view.files);
 
   const offered = SECTIONS.filter((section) => mode === "full" || QUICK.includes(section));
   const [left, setLeft] = useState<Section[]>([]);
@@ -139,9 +101,11 @@ export function Start() {
           <Problem>{project.error.message}</Problem>
         </div>
       )}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:min-h-[calc(100dvh-8.2rem)] xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_340px] xl:items-stretch">
-        <section className="glass flex flex-col justify-between gap-8 px-6 py-7 md:px-9">
-          {view && <ProjectHead project={view} busy={current !== undefined} />}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:min-h-[calc(100dvh-9.2rem)] xl:items-stretch">
+        <section className="glass grid grid-cols-1 items-start gap-x-16 gap-y-8 px-6 py-7 md:px-12 md:py-10 xl:pt-[max(2.5rem,8dvh)] xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
+          <div className="grid min-w-0 gap-8">
+          {/* Its place is kept, so that the button does not jump when it arrives. */}
+          <div className="min-h-[82px]">{view && <ProjectHead project={view} />}</div>
           <div className="grid gap-2 rounded-[20px] bg-code p-1.5 sm:grid-cols-2" role="radiogroup" aria-label="How thorough?">
             {MODES.map((item) => (
               <label
@@ -164,26 +128,14 @@ export function Start() {
                 Start {mode} rehearsal
               </Button>
             )}
-            <label className="flex items-center gap-2.5 text-mute">
-              Seed
-              <input
-                inputMode="numeric"
-                value={seed}
-                onChange={(event) => setSeed(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="Random"
-                className="w-28 rounded-xl bg-code px-3 py-2 text-ink placeholder:text-mute"
-              />
-            </label>
             {start.error && <Problem>{start.error.message}</Problem>}
           </div>
-          <fieldset className="min-w-0">
-            <div className="mb-3 flex items-baseline justify-between gap-4">
-              <h2 className="text-lg font-semibold">What we check</h2>
-              <button type="button" className="rounded-lg text-mute underline underline-offset-2" onClick={() => setLeft(picked.length ? SECTIONS : [])}>
+          <div className="grid gap-1">
+            <More title="What we check" note={picked.length === offered.length ? `All ${count(offered.length, "section")}` : `${picked.length} of ${count(offered.length, "section")}`}>
+              <button type="button" className="mb-4 rounded-lg text-mute underline underline-offset-2" onClick={() => setLeft(picked.length ? SECTIONS : [])}>
                 {picked.length ? "Choose none" : "Choose all"}
               </button>
-            </div>
-            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               {SECTIONS.map((section) => {
                 const available = offered.includes(section);
                 return (
@@ -205,10 +157,12 @@ export function Start() {
             {picked.length > 0 && picked.length < offered.length && (
               <p className="mt-4 text-[14.5px] text-mute">What a section needs, such as the index, runs too.</p>
             )}
-          </fieldset>
-        </section>
-        <div className="flex flex-col gap-6 lg:col-start-1 xl:col-start-auto">
-        <Panel title="Your bonuses">
+              <p className="mt-5 text-[14.5px] text-mute">
+                Open data comes from <Credit href="https://rajpurkar.github.io/SQuAD-explorer/">SQuAD 2.0</Credit> (CC BY-SA 4.0) and{" "}
+                <Credit href="https://github.com/Jun-jie-Huang/CoCLR">CoSQA</Credit> (C-UDA), downloaded once.
+              </p>
+            </More>
+            <More title="Your bonuses" note={bonuses > 0 ? `${bonuses} entered` : "None entered"} open={view?.bonus_problem != null}>
           <p className="mb-5 text-mute">
             {withBonus ? (
               <>
@@ -224,29 +178,29 @@ export function Start() {
             </div>
           )}
           <BonusForm bonus={bonus} onChange={setEntered} />
-        </Panel>
-        {runs.data && <LastRun runs={runs.data} />}
-        </div>
-        <div className="flex flex-col gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3 xl:row-span-1">
-          {view && (
-            <>
-              <Panel title="42 files">
-                <DataFiles files={view.files} />
-              </Panel>
-              <Panel title="This PC">
-                <Facts
-                  items={[
-                    { ok: !lowDisk, name: "Storage", text: `${gigabytes(view.free_bytes)} free, ${gigabytes(view.needed_bytes)} needed` },
-                    { ok: view.load < 0.7, name: "Load", text: view.load < 0.7 ? "Quiet, so timings are reliable" : "Busy, so timings may be too slow" },
-                  ]}
-                />
-              </Panel>
-            </>
-          )}
-          <Panel title="Past runs" className="flex-1">
+            </More>
+            <More title="Seed" note={seed === "" ? "Random" : seed}>
+              <p className="mb-3 text-mute">The same seed hides the same facts again.</p>
+              <input
+                inputMode="numeric"
+                value={seed}
+                onChange={(event) => setSeed(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                aria-label="Seed"
+                placeholder="Random"
+                className="w-28 rounded-xl bg-code px-3 py-2 text-ink placeholder:text-mute"
+              />
+            </More>
+          </div>
+          </div>
+          <div className="sticky top-28 hidden aspect-square w-full max-w-[560px] justify-self-center xl:block">
+            <FactBall facts={HIDDEN} paused={current !== undefined} />
+          </div>
+        </section>
+        <div className={`flex flex-col gap-6 ${runs.isPending || project.isPending ? "hidden" : ""}`}>
+          <Panel title="Past runs">
             {!runs.data?.length && <p className="text-mute">Your first rehearsal will appear here.</p>}
             <ul>
-              {runs.data?.slice(0, 7).map((run) => (
+              {runs.data?.slice(0, 5).map((run) => (
                 <li key={run.id}>
                   <Link href={`/runs/${run.id}`} className="-mx-3 grid grid-cols-[30px_1fr_auto] rounded-xl px-3 py-2 hover:bg-selected">
                     <StatusIcon status={runStatus(run)} label={runName(run)} />
@@ -262,10 +216,19 @@ export function Start() {
               </Link>
             )}
           </Panel>
-          <p className="glass px-5 py-3 text-[14.5px] text-mute">
-            Open data comes from <Credit href="https://rajpurkar.github.io/SQuAD-explorer/">SQuAD 2.0</Credit> (CC BY-SA 4.0) and{" "}
-            <Credit href="https://github.com/Jun-jie-Huang/CoCLR">CoSQA</Credit> (C-UDA), downloaded once.
-          </p>
+          {view && (
+            <section className="glass px-6 py-3">
+              <More title="This PC" note={fine ? "All set" : "Something to look at"} open={lowDisk || !filesFound(view.files)}>
+                <DataFiles files={view.files} />
+                <Facts
+                  items={[
+                    { ok: !lowDisk, name: "Storage", text: `${gigabytes(view.free_bytes)} free, ${gigabytes(view.needed_bytes)} needed` },
+                    { ok: !busy, name: "Load", text: busy ? "Busy, so timings may be too slow" : "Quiet, so timings are reliable" },
+                  ]}
+                />
+              </More>
+            </section>
+          )}
         </div>
       </div>
     </Page>

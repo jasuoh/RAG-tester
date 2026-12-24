@@ -33,6 +33,9 @@ At the end you are **ready**, **not ready** or **incomplete**, and you see what 
   <img alt="The report of a finished rehearsal" src="docs/images/report-dark.png">
 </picture>
 
+Fix something, commit, run it again: **All runs** draws a curve for each of your five main
+numbers, and any two runs can be compared.
+
 ## What you face
 
 | Section | What it wants to see |

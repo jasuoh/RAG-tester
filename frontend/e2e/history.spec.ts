@@ -3,6 +3,7 @@ import { expectNoSidewaysScroll, shot } from "./helpers";
 
 async function runSetup(page: Page) {
   await page.goto("/");
+  await page.getByText("What we check").click();
   await page.getByRole("button", { name: "Choose none" }).click();
   await page.getByRole("checkbox", { name: "Setup" }).check();
   await page.getByRole("button", { name: /^Start/ }).click();

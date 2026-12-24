@@ -9,6 +9,8 @@ const FRAME_MS = 33;
 const FLOW = 0.00011;
 /** How quickly the bend follows the mouse, in milliseconds. */
 const FOLLOW = 350;
+/** Scrolling needs every frame for itself, so the metal rests until it is over. */
+const SCROLL_REST_MS = 200;
 const START = 0.8;
 /** Names of drivers that draw with the processor, which a rehearsal needs for itself. */
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
@@ -118,11 +120,17 @@ export function Metal({ still }: { still: boolean }) {
     const leave = () => {
       target = { ...target, bend: 0 };
     };
+    let scrolled = -SCROLL_REST_MS;
+    const scroll = () => {
+      scrolled = performance.now();
+    };
+    // Lists inside a panel scroll too, and their events do not bubble.
+    document.addEventListener("scroll", scroll, { passive: true, capture: true });
     window.addEventListener("pointermove", move, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
     let last = 0;
     let request = requestAnimationFrame(function loop(now) {
-      if (now - last >= FRAME_MS) {
+      if (now - last >= FRAME_MS && now - scrolled >= SCROLL_REST_MS) {
         const passed = Math.min(now - last, 100);
         last = now;
         moment.current += passed * FLOW;
@@ -135,6 +143,7 @@ export function Metal({ still }: { still: boolean }) {
     });
     return () => {
       cancelAnimationFrame(request);
+      document.removeEventListener("scroll", scroll, { capture: true });
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
     };

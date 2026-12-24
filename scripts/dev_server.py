@@ -5,6 +5,7 @@ Run in backend/: uv run python ../scripts/dev_server.py [--port 4242] [--variant
 
 import argparse
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,8 @@ def main() -> None:
     parser.add_argument("--slow", type=int, default=0, help="seconds make lint waits")
     parser.add_argument("--pid-file", type=Path, help="where to write the worker's process id")
     args = parser.parse_args()
+    # Otherwise the servers started below would stay behind.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit())
     with tempfile.TemporaryDirectory() as name:
         base = Path(name)
         storage = base / "storage"

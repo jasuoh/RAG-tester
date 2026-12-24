@@ -130,13 +130,16 @@ in this folder only shows the first idea.
 - **Bars and checkboxes:** thick and round like glass tubes, in the accent color, with a small
   line at the limit. The icon next to a bar says whether it passed.
 - **Dark and light:** both exist. The page follows the PC's setting and has a switch.
-- **Glass:** panels with blur, a thin edge and round corners.
+- **Glass:** see-through panels with a thin edge and round corners.
 - **Font:** Inter, with JetBrains Mono for commands. Both are served by the
   app itself, so the page loads nothing from other sites.
-- **Space:** pages use the whole width of a large screen, up to 1880 px. The start
-  page shows the numbers of the last run, the live page fills the screen, and the
-  report puts details beside the list. The five numbers a defense is about are shown
-  large, each with a mark at its limit. Every check is one small mark.
+- **Space:** pages use the whole width of a large screen, up to 1880 px. The five numbers
+  a defense is about are shown large, each with a mark at its limit.
+- **Only what matters first:** the start page shows the mode and the button. Sections,
+  bonuses, seed and the state of the PC are folded away, each with a short note, and
+  the PC unfolds by itself when something is missing. A report lists what needs a look and
+  puts details beside it; passed checks come with a click. The live page shows the
+  command, and its output on request.
 - **Bar:** stays at the top. In a report it shows the verdict and the five numbers once
   they are scrolled away, and the list of sections stays beside the checks.
 - **Live page:** a click on a section shows what it has found so far.
@@ -149,7 +152,8 @@ in this folder only shows the first idea.
   whose dots step aside. All of it rests while speed is measured.
 - **Speed:** the page runs on the PC being timed. The ball stands still while index
   or search time is measured, when the tab is hidden, and when the system asks for
-  reduced motion. A switch turns all effects off, blur included.
+  reduced motion. A switch turns all effects off. Nothing blurs its background, and the
+  metal rests while the page scrolls, so that scrolling stays smooth on a slow PC.
 - Text has a contrast of at least 4.5:1; some amber text in the light mockup still
   has to be darkened. Pages also work at phone width.
 - The ball is plain canvas code, without a 3D or animation library. **(call)**

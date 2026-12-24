@@ -30,6 +30,17 @@ test("everything runs unless something is left out", async () => {
   expect(started.mock.calls[0]![0].sections).toBeUndefined();
 });
 
+test("options are folded away until somebody wants them", async () => {
+  await screen.findByText(/^Last commit/);
+  const folded = [...document.querySelectorAll("details")].filter((part) => !part.open).map((part) => part.querySelector("summary")!.textContent);
+  expect(folded).toEqual(["What we checkAll 9 sections", "Your bonusesNone entered", "SeedRandom"]);
+});
+
+test("the setup is open when something is missing", async () => {
+  await screen.findByText(/^Last commit/);
+  expect(screen.getByText(/Something to look at/).closest("details")!.open).toBe(true);
+});
+
 test("single sections can be chosen", async () => {
   await screen.findByText(/^Last commit/);
   await userEvent.click(screen.getByRole("button", { name: "Choose none" }));

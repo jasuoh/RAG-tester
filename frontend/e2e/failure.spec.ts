@@ -11,6 +11,7 @@ test("a broken project shows what to fix", async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await shot(page, "failure");
 
+  await page.getByRole("button", { name: /^Show \d+ more checks?$/ }).click();
   await page.getByRole("button", { name: /make lint finds no problem/ }).click();
   await expect(page.getByLabel("Output")).toContainText("Success");
   await expect(page.getByText("make lint", { exact: true })).toBeVisible();

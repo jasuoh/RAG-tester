@@ -128,10 +128,14 @@ export function FactBall({ facts, paused = false, pulse }: { facts: FactState[];
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerleave", leave);
 
+    let visible = true;
+    const observer = typeof IntersectionObserver === "function" ? new IntersectionObserver((entries) => (visible = entries.at(-1)?.isIntersecting ?? true)) : undefined;
+    observer?.observe(element);
+
     let last = 0;
     let request = requestAnimationFrame(function loop(now) {
       const moving = waves.current.length > 0 || inside || push > 0.01 || Math.abs(spin) > 0.0002;
-      if (now - last >= (moving ? TOUCHED_FRAME_MS - 2 : FRAME_MS)) {
+      if (visible && now - last >= (moving ? TOUCHED_FRAME_MS - 2 : FRAME_MS)) {
         const passed = last ? Math.min(now - last, 200) : 0;
         const ease = 1 - Math.exp(-passed / 160);
         const wanted = inside && mouse ? (mouse.y / element.clientHeight - 0.5) * 0.9 : 0;
@@ -146,6 +150,7 @@ export function FactBall({ facts, paused = false, pulse }: { facts: FactState[];
     });
     return () => {
       cancelAnimationFrame(request);
+      observer?.disconnect();
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerleave", leave);
     };

@@ -38,6 +38,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
   const live = useRunEvents(run.id);
   const cancel = useCancel(run.id);
   const now = useNow();
+  const [output, setOutput] = useState(false);
   const [chosen, setChosen] = useState<Section>();
   useEffect(() => {
     if (live.ended) onEnd();
@@ -63,7 +64,6 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
       status: done ? sectionStatus(checks) : known ? ("running" as const) : ("waiting" as const),
       seconds: known && (known.finishedAt ?? now) - known.startedAt,
       note: done ? sectionNote(checks) : known ? `${count(checks.length, "check")} so far` : undefined,
-      checks,
     };
   });
 
@@ -76,7 +76,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
         </Button>
       }
     >
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:h-[calc(100dvh-8.2rem)] xl:min-h-[640px] xl:grid-cols-[320px_minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:h-[calc(100dvh-9.2rem)] xl:min-h-[640px] xl:grid-cols-[320px_minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="order-last lg:order-none lg:row-span-3 xl:row-span-1 xl:min-h-0">
           <SectionList
             items={items}
@@ -105,8 +105,8 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
           </div>
           <dl className="flex flex-wrap gap-x-12 gap-y-3">
             <Tally name="passed">{has("pass")}</Tally>
-            <Tally name="to fix">{has("fail")}</Tally>
-            <Tally name={has("warn") === 1 ? "warning" : "warnings"}>{has("warn")}</Tally>
+            {has("fail") > 0 && <Tally name="to fix">{has("fail")}</Tally>}
+            {has("warn") > 0 && <Tally name={has("warn") === 1 ? "warning" : "warnings"}>{has("warn")}</Tally>}
             <Tally name={minutes > 0 ? `${minutes === 1 ? "minute" : "minutes"} left` : "left"}>{minutes > 0 ? minutes : "Nearly done"}</Tally>
           </dl>
           <div role="progressbar" aria-label="Rehearsal" aria-valuenow={Math.round(part * 100)} aria-valuemin={0} aria-valuemax={100} className="tube h-4 shrink-0">
@@ -114,8 +114,14 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
           </div>
         </section>
         <div className="flex min-h-0 flex-col gap-6">
-          <Panel title="Running now" className="flex min-h-0 flex-col xl:flex-[2]">
-            <CommandBox command={live.command} output={live.output} live tall />
+          <Panel className={`flex min-h-0 flex-col ${output ? "xl:flex-[2]" : "shrink-0"}`}>
+            <div className="mb-2.5 flex items-baseline justify-between gap-4">
+              <h2 className="text-lg font-semibold">Running now</h2>
+              <button type="button" aria-expanded={output} onClick={() => setOutput(!output)} className="text-mute underline underline-offset-3 hover:text-ink">
+                {output ? "Hide output" : "Show output"}
+              </button>
+            </div>
+            <CommandBox command={live.command} output={live.output} live tall commandOnly={!output} />
             {cancel.error && <Problem>{cancel.error.message}</Problem>}
           </Panel>
           <Results checks={live.checks} section={chosen} onLatest={() => setChosen(undefined)} />

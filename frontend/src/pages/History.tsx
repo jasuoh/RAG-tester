@@ -11,7 +11,7 @@ const LINK = "rounded-full bg-button text-button-ink px-5 py-2.5 text-[15px] fon
 
 const COLUMNS = ["Docs", "Code", "Facts", "Index", "Search"];
 
-function Row({ run, picked, onPick }: { run: RunWithNumbers; picked: boolean; onPick: () => void }) {
+function Row({ run, several, picked, onPick }: { run: RunWithNumbers; several: boolean; picked: boolean; onPick: () => void }) {
   const numbers = scores(run.numbers);
   return (
     <li className="grid grid-cols-[34px_minmax(0,1fr)] items-center">
@@ -30,7 +30,7 @@ function Row({ run, picked, onPick }: { run: RunWithNumbers; picked: boolean; on
         <span className="min-w-0">
           <b className="font-semibold">{runName(run)}</b>
           <span className="block text-[14.5px] break-words text-mute">
-            {[day(run.created_at), run.project_name, MODE_NAMES[run.mode], run.commit ? `commit ${run.commit.slice(0, 7)}` : "", `seed ${run.seed}`].filter(Boolean).join(", ")}
+            {[day(run.created_at), MODE_NAMES[run.mode], several && run.project_name].filter(Boolean).join(", ")}
           </span>
         </span>
         {numbers.length > 0 && (
@@ -68,6 +68,8 @@ export function History() {
   const pick = (id: number) => setPicked(picked.includes(id) ? picked.filter((other) => other !== id) : [...picked.slice(-1), id]);
   const [older, newer] = picked.toSorted((a, b) => a - b);
 
+  const several = new Set(runs.data?.map((run) => run.project_name)).size > 1;
+
   return (
     <Page note="Past runs">
       {runs.error && <Problem>{runs.error.message}</Problem>}
@@ -93,7 +95,7 @@ export function History() {
           </div>
           <ul>
             {runs.data.map((run) => (
-              <Row key={run.id} run={run} picked={picked.includes(run.id)} onPick={() => pick(run.id)} />
+              <Row key={run.id} run={run} several={several} picked={picked.includes(run.id)} onPick={() => pick(run.id)} />
             ))}
           </ul>
         </Panel>

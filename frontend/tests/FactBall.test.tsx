@@ -48,3 +48,16 @@ test("a finished check sends a wave through the dots", () => {
   expect(sizeAt(1500)).toBeGreaterThan(calm * 1.05);
   expect(sizeAt(9000)).toBeLessThan(calm * 1.02);
 });
+
+test("is not drawn while it is scrolled out of view", () => {
+  let see: (entries: { isIntersecting: boolean }[]) => void = () => {};
+  vi.stubGlobal("IntersectionObserver", function (callback: typeof see) {
+    see = callback;
+    return { observe() {}, disconnect() {} };
+  });
+  render(<FactBall facts={["open"]} />);
+  see([{ isIntersecting: false }]);
+  expect(sizeAt(5000)).toBe(0);
+  see([{ isIntersecting: true }]);
+  expect(sizeAt(6000)).toBeGreaterThan(0);
+});

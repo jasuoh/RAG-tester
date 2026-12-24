@@ -8,12 +8,11 @@
   --base: #050b14;
   --metal-1: #050b14;
   --metal-2: #0b1b2e;
-  --metal-3: #1d4a66;
+  --metal-3: #173a52;
   --metal-4: #102a43;
   --metal-5: #071220;
   --glass-1: rgb(10 22 36 / 0.72);
   --glass-2: rgb(10 22 36 / 0.64);
-  --blur: 14px;
   --line: rgb(148 210 235 / 0.24);
   --edge-lit: rgb(200 236 250 / 0.42);
   --edge: rgb(148 210 235 / 0.16);
@@ -57,7 +56,6 @@
   --metal-5: #c0d2eb;
   --glass-1: rgb(255 255 255 / 0.78);
   --glass-2: rgb(255 255 255 / 0.7);
-  --blur: 12px;
   --line: rgb(29 78 216 / 0.18);
   --edge-lit: rgb(255 255 255 / 0.95);
   --edge: rgb(29 78 216 / 0.14);
@@ -174,20 +172,19 @@
     opacity: 0.035;
     pointer-events: none;
   }
+  /* No blur: what lies behind is soft already, and blur would make scrolling slow. */
   .glass {
     position: relative;
     isolation: isolate;
     border: 1px solid transparent;
     border-radius: 22px;
     background: linear-gradient(160deg, var(--glass-1), var(--glass-2)) padding-box;
-    backdrop-filter: blur(var(--blur)) saturate(1.25);
     box-shadow:
       0 1px 2px var(--shadow),
       0 10px 24px -10px var(--shadow),
       0 28px 56px -20px var(--shadow);
   }
-  /* The edge is lit from the top left and fades below, like cut glass. It catches a little
-     more light near the mouse, see pointer.ts. */
+  /* The edge is lit from the top left and fades below, like cut glass. */
   .glass::before {
     content: "";
     position: absolute;
@@ -195,18 +192,30 @@
     z-index: -1;
     border-radius: inherit;
     padding: 1px;
-    background:
-      radial-gradient(
-        220px circle at var(--x, -999px) var(--y, -999px),
-        var(--shimmer),
-        color-mix(in srgb, var(--shimmer) 35%, transparent) 45%,
-        transparent
-      ),
-      linear-gradient(165deg, var(--edge-lit), var(--edge) 30%, var(--edge-dim) 75%, var(--edge));
+    background: linear-gradient(165deg, var(--edge-lit), var(--edge) 30%, var(--edge-dim) 75%, var(--edge));
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
     pointer-events: none;
+  }
+  /* Edges catch a little more light near the mouse, see pointer.ts. */
+  .light {
+    position: fixed;
+    inset: 0 auto auto 0;
+    z-index: 40;
+    width: 440px;
+    height: 440px;
+    overflow: hidden;
+    mask: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.35) 45%, transparent);
+    pointer-events: none;
+    will-change: translate;
+  }
+  .light > div {
+    position: absolute;
+    inset: 0 auto auto 0;
+    border: 1px solid var(--shimmer);
+    border-radius: 22px;
+    will-change: translate;
   }
   /* A glass tube with coloured glass in it. The icon next to it says how it went. */
   .tube {
@@ -256,10 +265,9 @@
   .solid {
     background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);
   }
-  /* Denser than a panel, because text passes below it. */
+  /* Not see-through like a panel, because text passes below it. */
   .bar {
-    background: linear-gradient(var(--glass-1), var(--glass-1)), linear-gradient(var(--glass-1), var(--glass-1)), linear-gradient(var(--glass-1), var(--glass-1));
-    background-clip: padding-box;
+    background: linear-gradient(var(--glass-1), var(--glass-1)) padding-box, var(--metal-2) padding-box;
   }
   /* What scrolls away melts under the bar at the top instead of being cut off. */
   .scroll-edge {
@@ -267,8 +275,7 @@
     inset: 0 0 auto;
     z-index: 20;
     height: 92px;
-    backdrop-filter: blur(18px);
-    mask: linear-gradient(#000 74px, transparent);
+    background: linear-gradient(var(--metal-2) 50px, transparent);
     pointer-events: none;
   }
   /* A new result slides into its list. */
@@ -301,7 +308,6 @@
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     .glass {
       background: linear-gradient(var(--glass-1), var(--glass-1)), var(--base);
-      backdrop-filter: none;
     }
   }
   @media (prefers-contrast: more) {
@@ -315,12 +321,7 @@
   & body::after {
     content: none;
   }
-  & .scroll-edge {
-    backdrop-filter: none;
-    background: var(--base);
-  }
   & .glass {
-    backdrop-filter: none;
     box-shadow: none;
   }
   & .chrome {

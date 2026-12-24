@@ -7,5 +7,6 @@ The first version. It rehearses the defense of "RAG against the machine", subjec
 - Nine sections with a verdict: setup, index, public questions, planted facts, edge cases,
   fuzzing, open data, answers and bonuses
 - Quick and Full modes, and Continue after a logout
-- History, comparison of two runs, upload of 42's files
+- History with a curve for each main number, comparison of two runs, upload of 42's files
+- A dark and a light look that scroll smoothly without a graphics card
 - One `make run`, with everything large on goinfre

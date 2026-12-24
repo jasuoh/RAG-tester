@@ -9,7 +9,8 @@ test("a correct project goes from start to ready", async ({ page }) => {
   await expectNoSidewaysScroll(page);
   await shot(page, "start");
   await page.getByText("Quick", { exact: true }).click();
-  await page.getByLabel("Seed").fill("8841");
+  await page.getByText("Seed", { exact: true }).click();
+  await page.getByRole("textbox", { name: "Seed" }).fill("8841");
   await page.getByRole("button", { name: "Start quick rehearsal" }).click();
 
   await expect(page.getByRole("heading", { name: "Checking: Setup" })).toBeVisible();
