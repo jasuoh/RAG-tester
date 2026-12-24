@@ -81,6 +81,7 @@ class EdgeCase:
     variants: Callable[[RunContext], list[Prepare]] | None = None
     judge: Callable[[CommandResult, RunContext], str | None] = lambda ran, ctx: None
     limit_s: float = SEARCH_LIMIT_S
+    indexes: bool = False
     quick: bool = False
     subject_ref: str = field(default="VI.6")
 
@@ -88,18 +89,26 @@ class EdgeCase:
 # --- Running -------------------------------------------------------------------
 
 
-def prepare_slice(ctx: RunContext) -> CommandResult | None:
-    """Index the slice if needed. Returns the command if that failed."""
-    ctx.ws.activate("slice")
-    if ctx.planted is not None and ctx.planted.where == "slice":
+def prepare_small(ctx: RunContext) -> CommandResult | None:
+    """Index a few short files if needed. Returns the command if that failed."""
+    ctx.ws.activate("small")
+    if ctx.small_index_s is not None:
         return None
     ctx.ws.reset_index()
     ran = ctx.cli("index", "--max_chunk_size", "2000", timeout_s=600)
-    return None if ran.returncode == 0 and ran.clean else ran
+    if ran.returncode != 0 or not ran.clean:
+        return ran
+    ctx.small_index_s = ran.duration_s
+    return None
+
+
+def index_limit(ctx: RunContext) -> float:
+    """Return after how many seconds indexing the short files counts as a hang."""
+    return max(INDEX_LIMIT_S, 5 * (ctx.small_index_s or 0))
 
 
 def edge(ctx: RunContext) -> Iterator[CheckResult]:
-    broken = prepare_slice(ctx)
+    broken = prepare_small(ctx)
     if broken is not None:
         yield ctx.result(
             "edge.prepare",
@@ -131,7 +140,9 @@ def _run(ctx: RunContext, case: EdgeCase) -> CheckResult:
         steps = case.variants(ctx) if case.variants else [case.prepare]
         for step in steps:
             step(ctx)
-            shown = ctx.cli(*case.argv(ctx), timeout_s=case.limit_s)
+            shown = ctx.cli(
+                *case.argv(ctx), timeout_s=index_limit(ctx) if case.indexes else case.limit_s
+            )
             problem = None if shown.clean else ended(shown)
             problem = problem or case.judge(shown, ctx)
             if problem or ctx.cancel.is_set():
@@ -481,7 +492,7 @@ def _no_folder(ctx: RunContext) -> None:
 
 def _interrupted(ctx: RunContext) -> None:
     ctx.ws.reset_index()
-    whole = ctx.cli("index", "--max_chunk_size", "2000", timeout_s=INDEX_LIMIT_S)
+    whole = ctx.cli("index", "--max_chunk_size", "2000", timeout_s=index_limit(ctx))
     ctx.ws.reset_index()
     ctx.cli("index", "--max_chunk_size", "2000", timeout_s=max(whole.duration_s * 0.7, 0.1))
 
@@ -518,7 +529,11 @@ def _index_cases() -> Iterator[EdgeCase]:
 
 def _bad_size(size: str, ctx: RunContext) -> None:
     ctx.ws.reset_index()
-    _must_not_crash(ctx.cli("index", "--max_chunk_size", size, timeout_s=INDEX_LIMIT_S))
+    if size == "1":  # One chunk for each character, so two short files are plenty.
+        files = [path for path in ctx.ws.corpus.rglob("*") if path.is_file()]
+        for path in sorted(files, key=lambda path: path.stat().st_size)[2:]:
+            path.unlink()
+    _must_not_crash(ctx.cli("index", "--max_chunk_size", size, timeout_s=index_limit(ctx)))
 
 
 def _must_not_crash(ran: CommandResult) -> None:
@@ -565,7 +580,7 @@ def _corpus_cases() -> Iterator[EdgeCase]:
             f"index: {title}",
             _always("index", "--max_chunk_size", "2000"),
             partial(_after_reset, prepare),
-            limit_s=INDEX_LIMIT_S,
+            indexes=True,
         )
 
 

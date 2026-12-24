@@ -9,7 +9,7 @@ from rag_tester.core.context import RunContext
 from rag_tester.core.models import Status
 from rag_tester.core.process import CommandResult
 from rag_tester.sections import fuzz as module
-from rag_tester.sections.edge import prepare_slice
+from rag_tester.sections.edge import prepare_small
 from rag_tester.sections.fuzz import FuzzInput, finding_key, fuzz, fuzz_inputs, run_inputs
 
 
@@ -26,7 +26,7 @@ def clock(step: float) -> Callable[[], float]:
 def sliced(installed: MakeContext) -> MakeContext:
     def make(variant: str | None = None) -> RunContext:
         context = installed(variant)
-        assert prepare_slice(context) is None
+        assert prepare_small(context) is None
         return context
 
     return make
@@ -71,7 +71,7 @@ def test_budget_is_kept(sliced: MakeContext, monkeypatch: pytest.MonkeyPatch) ->
         started.append(1)
         return CommandResult(argv=["x"], returncode=0, output="", duration_s=1)
 
-    monkeypatch.setattr(module, "prepare_slice", lambda ctx: None)
+    monkeypatch.setattr(module, "prepare_small", lambda ctx: None)
     monkeypatch.setattr(context, "cli", fake)
     list(fuzz(context, clock=clock(20)))
     # The clock starts at 0 and is read once before each input: 20, 40, 60, 80, 100.
@@ -98,7 +98,7 @@ def test_equal_tracebacks_are_one_finding(
         text = f'Traceback:\n  File "a.py", line 3\nValueError: {next(numbers)}'
         return CommandResult(argv=["x"], returncode=1, output=text, duration_s=1, traceback=True)
 
-    monkeypatch.setattr(module, "prepare_slice", lambda ctx: None)
+    monkeypatch.setattr(module, "prepare_small", lambda ctx: None)
     monkeypatch.setattr(context, "cli", fake)
     result = by_id(fuzz(context, clock=clock(5)))["fuzz.argument"]
     findings = result.details["findings"]

@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from rag_tester.core.corpus import DataFiles, find_data, slice_files
+from rag_tester.core.corpus import DataFiles, find_data, slice_files, small_files
 from rag_tester.core.models import CheckResult, Event, Mode, Section, Status
 from rag_tester.core.process import CommandResult, run_command, student_env
 from rag_tester.core.workspace import Workspace
@@ -81,6 +81,7 @@ class RunContext:
         self.cancel = cancel or threading.Event()
         self.data: DataFiles = find_data(config.data_roots)
         self.first_index_s: float | None = None
+        self.small_index_s: float | None = None
         self.planted: Planted | None = None
         self._ws: Workspace | None = None
 
@@ -101,6 +102,7 @@ class RunContext:
             return
         self.ws.add_data("full", corpus, self.data)
         self.ws.add_data("slice", corpus, self.data, slice_files(corpus, self.config.seed))
+        self.ws.add_data("small", corpus, self.data, small_files(corpus, self.config.seed))
 
     def run(self, *argv: str, timeout_s: float, timed: bool = False) -> CommandResult:
         """Run any command in the project; `timed` asks the page to hold still."""

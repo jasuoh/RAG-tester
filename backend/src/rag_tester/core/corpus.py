@@ -85,3 +85,17 @@ def slice_files(corpus: Path, seed: int, count: int = 300) -> list[Path]:
     """Pick files for quick indexing from the folders every project should index."""
     files = [path for path in corpus_files(corpus) if path.parts[0] in ("docs", "vllm")]
     return sorted(rng_for(seed, "slice").sample(files, min(count, len(files))))
+
+
+def small_files(corpus: Path, seed: int, count: int = 40, max_bytes: int = 10_000) -> list[Path]:
+    """Pick a few short files for checks that index again and again.
+
+    Half are Markdown and half Python, so that no kind is missing.
+    """
+    usual = [path for path in corpus_files(corpus) if path.parts[0] in ("docs", "vllm")]
+    short = [path for path in usual if 500 <= (corpus / path).stat().st_size <= max_bytes]
+    chosen: list[Path] = []
+    for suffix in (".md", ".py"):
+        files = [path for path in short if path.suffix == suffix]
+        chosen += rng_for(seed, f"small{suffix}").sample(files, min(count // 2, len(files)))
+    return sorted(chosen)

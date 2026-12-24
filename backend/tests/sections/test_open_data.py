@@ -26,7 +26,7 @@ def samples(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_scores(indexed: MakeContext) -> None:
     context = indexed()
     assert by_id(planted(context))["planted.exact"].status == Status.PASS
-    context.ws.activate("slice")  # as the edge cases and fuzzing leave it
+    context.ws.activate("small")  # as the edge cases and fuzzing leave it
     results = by_id(open_data(context))
     assert list(results) == ["open_data.squad", "open_data.cosqa"]
     for result in results.values():

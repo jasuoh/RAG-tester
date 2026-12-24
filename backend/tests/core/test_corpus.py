@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from fixtures import make_data
-from rag_tester.core.corpus import find_data, slice_files
+from rag_tester.core.corpus import find_data, slice_files, small_files
 
 
 def test_finds_data_at_any_depth(tmp_path: Path) -> None:
@@ -68,3 +68,15 @@ def test_corpus_unpacked_into_a_folder_of_the_same_name(tmp_path: Path) -> None:
     found = find_data([tmp_path])
     assert found.corpus == tmp_path / "vllm-0.10.1/vllm-0.10.1"
     assert found.docs_answered is not None
+
+
+def test_small_files_are_few_and_short(tmp_path: Path) -> None:
+    make_data(tmp_path)
+    corpus = tmp_path / "vllm-0.10.1"
+    (corpus / "docs/huge.md").write_text("x" * 50_000)
+    for n in range(60):
+        (corpus / f"docs/extra{n}.md").write_text("Some text. " * 50)
+    files = small_files(corpus, 7)
+    assert len(files) == 40 and Path("docs/huge.md") not in files
+    assert files == small_files(corpus, 7)
+    assert {path.suffix for path in files} == {".md", ".py"}

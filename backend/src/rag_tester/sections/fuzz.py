@@ -15,11 +15,10 @@ from rag_tester.core.context import RunContext
 from rag_tester.core.models import CheckResult, Status
 from rag_tester.core.process import CommandResult, ended
 from rag_tester.core.seeds import rng_for
-from rag_tester.sections.edge import prepare_slice
+from rag_tester.sections.edge import index_limit, prepare_small
 
 BUDGET_S = 120
 INPUT_LIMIT_S = 30
-INDEX_LIMIT_S = 120
 BATCH = 10
 SHOWN_FINDINGS = 10
 FOLDER = "docs"
@@ -215,7 +214,7 @@ def run_inputs(ctx: RunContext, inputs: list[FuzzInput]) -> CommandResult:
                 _write(ctx.ws.root / DATASET, item.content)
             elif item.kind == "corpus":
                 _write(ctx.ws.corpus / FOLDER / item.name, item.content)
-        limit = INDEX_LIMIT_S if inputs[0].kind == "corpus" else INPUT_LIMIT_S
+        limit = index_limit(ctx) if inputs[0].kind == "corpus" else INPUT_LIMIT_S
         return ctx.cli(*inputs[0].argv, timeout_s=limit)
 
 
@@ -258,7 +257,7 @@ def finding_key(ran: CommandResult) -> str:
 
 
 def fuzz(ctx: RunContext, clock: Callable[[], float] = time.monotonic) -> Iterator[CheckResult]:
-    broken = prepare_slice(ctx)
+    broken = prepare_small(ctx)
     if broken is not None:
         yield ctx.result(
             "fuzz.prepare",

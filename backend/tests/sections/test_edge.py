@@ -30,7 +30,7 @@ def sliced(installed: MakeContext) -> MakeContext:
 
     def make(variant: str | None = None) -> RunContext:
         context = installed(variant)
-        assert module.prepare_slice(context) is None
+        assert module.prepare_small(context) is None
         return context
 
     return make
