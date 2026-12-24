@@ -2,7 +2,6 @@
 
 **A defense rehearsal for the 42 project "RAG against the machine".**
 
-[![Checks](https://github.com/jasuoh/RAG-tester/actions/workflows/checks.yml/badge.svg)](https://github.com/jasuoh/RAG-tester/actions/workflows/checks.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-7a9a76)](LICENSE)
 
 Start a rehearsal in your browser and find out whether your project would hold up,
@@ -80,13 +79,14 @@ is missing, you can upload it on the page.
 ## Progress
 
 - [x] Design, look and build plan
-- [x] Result types, verdict and automatic checks
+- [x] Result types and verdict
 - [ ] Fake student projects that test the tester
 - [ ] Running projects safely, database and API
 - [ ] Web page
 - [ ] Docker and goinfre storage
 - [ ] The nine sections above
 - [ ] Quick and Full modes, Continue, history
+- [ ] Automatic checks on GitHub
 - [ ] Trial on real projects and first release
 
 ## Working on it

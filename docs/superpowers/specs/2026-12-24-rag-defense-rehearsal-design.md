@@ -450,6 +450,9 @@ place, but ranked too low (with its rank).
 Requested by the project owner; the details are proposals. Everything lives in
 `jasuoh/RAG-tester`.
 
+**On hold:** the owner paused all workflows on 2026-12-24, because the account has
+no Actions budget and failed runs send emails. The same checks run locally.
+
 | Workflow | When | What |
 |---|---|---|
 | Checks | every push and pull request | `ruff`, `mypy --strict`, `pytest`; frontend lint, types, tests and build; Docker image build |

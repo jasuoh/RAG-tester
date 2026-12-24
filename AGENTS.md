@@ -30,6 +30,8 @@ uv run mypy src tests
   only when the owner asks.
 - Commits carry only the owner's git identity: no co-author, session or tool
   lines, no model names.
+- No GitHub workflows for now: the account cannot run them and every failed run
+  sends the owner an email. Run the commands above locally instead.
 - Write the failing test first, and watch it fail.
 - Never import student code; read its source with `ast` only. Never write to the
   student's folder.
