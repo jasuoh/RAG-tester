@@ -53,8 +53,9 @@ Chosen by the project owner: planted facts only. Real-code questions are not bui
 
 ## Use
 
-`docker compose up`, then open `http://localhost:4242`. This start command is the
-only terminal step. A `.env` file names two folders, both mounted read-only:
+`make up PROJECT=~/rag DATA=~/rag-data`, then open `http://localhost:4242`. The
+Makefile is the only terminal step; it wraps Docker Compose and remembers both
+folders in `.env`. Both are mounted read-only:
 
 - the folder holding the student's project(s);
 - the subject attachments. The corpus (`vllm-0.10.1`), four public dataset files
@@ -89,9 +90,40 @@ proposals.
   moulinette runs, and works as a non-root user.
 - The host's Docker socket is never mounted: it would give student code control
   of the whole machine. **(call)**
-- Only `app` is published, on 127.0.0.1. Package and model caches are volumes.
+- Only `app` is published, on 127.0.0.1. Caches live in goinfre (below).
 - Checks are a plain Python library with no web or database code, so tests can
   call them directly.
+
+## Storage on 42 machines
+
+The tester runs on 42 PCs, where the home folder is small. The owner asked for a
+Makefile that uses goinfre; the details are proposals. Everything large goes to
+goinfre, the machine's big local disk.
+
+- Location: `STORAGE_DIR` if set, else `/goinfre/$USER`, else `~/goinfre`, else a
+  local cache folder with a warning. Paths differ between campuses.
+- The package cache, model cache, temporary clones and database are folders in
+  there, not Docker volumes. Package cache and clones share one disk, so `uv` can
+  link packages instead of copying them.
+- Docker's own images are the harder part: Docker decides where they live. `make
+  storage` shows that place and its free space. With rootless Docker it offers to
+  move it to goinfre, and asks first, because Docker restarts and images from
+  other projects stay behind in the old place. With system Docker a student
+  cannot change it, so it only reports.
+- goinfre belongs to one machine and may be wiped. Finished reports are therefore
+  also written as small JSON files to `reports/` in the repo folder (git-ignored)
+  and loaded again on start. Models and packages simply download again.
+- Our images contain no torch or models. Each clone is deleted after its run.
+- A rehearsal does not start when free space is below what it needs; the page
+  says how much is missing.
+
+| Make target | Does |
+|---|---|
+| `up`, `down`, `logs` | Start, stop, follow output |
+| `storage` | Show what is used where; offer the Docker move |
+| `clean` | Delete temporary clones |
+| `fclean` | Also delete caches, database and this project's images, after asking; reports stay |
+| `lint`, `test` | For contributors |
 
 ## Verdicts
 
@@ -290,6 +322,7 @@ Proposed details:
   than on a Linux campus machine; the report says so. Memory of 6 GB or more is
   advised for the model.
 - A full run takes minutes and several GB of disk for torch and the models.
+- Docker must be available on the campus machine. Not confirmed yet.
 - Real attachments are still to be supplied. Everything before the final run can
   be built with the mini corpus.
 
