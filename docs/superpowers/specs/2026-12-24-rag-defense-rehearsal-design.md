@@ -53,7 +53,7 @@ Chosen by the project owner: planted facts only. Real-code questions are not bui
 
 ## Use
 
-`make up PROJECT=~/rag DATA=~/rag-data`, then open `http://localhost:4242`. The
+`make run PROJECT=~/rag DATA=~/rag-data`, then open `http://localhost:4242`. The
 Makefile is the only terminal step; it wraps Docker Compose and remembers both
 folders in `.env`. Both are mounted read-only:
 
@@ -105,11 +105,13 @@ goinfre, the machine's big local disk.
 - The package cache, model cache, temporary clones and database are folders in
   there, not Docker volumes. Package cache and clones share one disk, so `uv` can
   link packages instead of copying them.
-- Docker's own images are the harder part: Docker decides where they live. `make
-  storage` shows that place and its free space. With rootless Docker it offers to
-  move it to goinfre, and asks first, because Docker restarts and images from
-  other projects stay behind in the old place. With system Docker a student
-  cannot change it, so it only reports.
+- 42 PCs use rootless Docker, and its image folder is probably already on goinfre
+  (owner's information, to be confirmed on a campus PC). `make run` checks this.
+  If the folder turns out to be in the home folder, it stops and explains how to
+  move it; it never changes Docker's settings itself.
+- With rootless Docker, files a container writes can belong to a user id the
+  student cannot delete directly, so `clean` and `fclean` delete them through a
+  container.
 - goinfre belongs to one machine and may be wiped. Finished reports are therefore
   also written as small JSON files to `reports/` in the repo folder (git-ignored)
   and loaded again on start. Models and packages simply download again.
@@ -119,11 +121,13 @@ goinfre, the machine's big local disk.
 
 | Make target | Does |
 |---|---|
-| `up`, `down`, `logs` | Start, stop, follow output |
-| `storage` | Show what is used where; offer the Docker move |
-| `clean` | Delete temporary clones |
-| `fclean` | Also delete caches, database and this project's images, after asking; reports stay |
-| `lint`, `test` | For contributors |
+| `make run` | Check storage, start everything, print the address |
+| `make stop` | Stop everything; nothing is lost |
+| `make clean` | Stop and delete temporary clones |
+| `make fclean` | Also delete caches, database and this project's images, after asking; reports stay |
+| `make re` | `fclean`, then `run` |
+
+Contributors also get `make lint` and `make test`.
 
 ## Verdicts
 
@@ -322,7 +326,8 @@ Proposed details:
   than on a Linux campus machine; the report says so. Memory of 6 GB or more is
   advised for the model.
 - A full run takes minutes and several GB of disk for torch and the models.
-- Docker must be available on the campus machine. Not confirmed yet.
+- Rootless Docker on 42 PCs is reported by the owner; the image folder and free
+  space still need a check on a campus PC.
 - Real attachments are still to be supplied. Everything before the final run can
   be built with the mini corpus.
 
