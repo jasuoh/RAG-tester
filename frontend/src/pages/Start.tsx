@@ -76,7 +76,7 @@ function ProjectHead({ project, busy }: { project: Project; busy: boolean }) {
   return (
     <div className="flex items-start justify-between gap-6">
       <div className="min-w-0">
-        <h1 className="silver text-[40px] leading-tight font-semibold tracking-tight break-all md:text-[56px]">{project.name}</h1>
+        <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight break-all md:text-[56px]">{project.name}</h1>
         {project.commit && project.committed_at && (
           <p className="text-lg text-mute">
             Last commit {project.commit.slice(0, 7)}, {ago(project.committed_at)}

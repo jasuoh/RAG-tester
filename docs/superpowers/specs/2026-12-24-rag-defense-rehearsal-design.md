@@ -122,6 +122,9 @@ only shows the first idea.
 
 - **Colors:** black, white and silver. Green, amber and red are used only for found or
   passed, waiting or warning, and missed or failed, always with an icon or word.
+- **Chrome:** the one headline of a page has hard metal bands with violet, teal and green
+  light on its edges. Panel edges near the mouse and the rim of the ball shimmer the same
+  way. Numbers and text stay plain, so they are easy to read.
 - **Dark and light:** both exist. The page follows the PC's setting and has a switch.
 - **Glass:** see-through panels with blur, bright thin edges and round corners over
   a soft background light that does not move.

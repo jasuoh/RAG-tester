@@ -82,7 +82,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
         </div>
         <section className="glass flex min-h-0 flex-col gap-5 px-6 py-7 md:px-9">
           <div aria-live="polite">
-            <h1 className="silver mb-1 text-3xl font-semibold tracking-tight text-balance md:text-[34px] md:leading-tight 2xl:text-[46px]">
+            <h1 className="chrome w-fit max-w-full mb-1 text-3xl font-semibold tracking-tight text-balance md:text-[34px] md:leading-tight 2xl:text-[46px]">
               {current ? `Checking: ${SECTION_NAMES[current]}` : "Getting ready"}
             </h1>
             <p className="text-lg text-mute">

@@ -8,6 +8,37 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7' fill='%237a9a76'/></svg>" />
   </head>
   <body>
+    <!-- Lights the edges of headlines like bent metal, see .chrome in theme.css. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <filter id="chrome" x="-4%" y="-12%" width="108%" height="124%" color-interpolation-filters="sRGB">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="1" result="height" />
+          <feSpecularLighting in="height" surfaceScale="3" specularConstant="1.2" specularExponent="22" lighting-color="#a45cff" result="violet">
+            <feDistantLight azimuth="30" elevation="28" />
+          </feSpecularLighting>
+          <feComposite in="violet" in2="SourceAlpha" operator="in" result="violet" />
+          <feSpecularLighting in="height" surfaceScale="3" specularConstant="1.1" specularExponent="22" lighting-color="#2fe0c0" result="teal">
+            <feDistantLight azimuth="150" elevation="28" />
+          </feSpecularLighting>
+          <feComposite in="teal" in2="SourceAlpha" operator="in" result="teal" />
+          <feSpecularLighting in="height" surfaceScale="3" specularConstant="0.8" specularExponent="20" lighting-color="#9dff57" result="green">
+            <feDistantLight azimuth="95" elevation="24" />
+          </feSpecularLighting>
+          <feComposite in="green" in2="SourceAlpha" operator="in" result="green" />
+          <feSpecularLighting in="height" surfaceScale="3" specularConstant="1.5" specularExponent="24" lighting-color="#ffffff" result="white">
+            <feDistantLight azimuth="250" elevation="40" />
+          </feSpecularLighting>
+          <feComposite in="white" in2="SourceAlpha" operator="in" result="white" />
+          <feMerge>
+            <feMergeNode in="SourceGraphic" />
+            <feMergeNode in="violet" />
+            <feMergeNode in="teal" />
+            <feMergeNode in="green" />
+            <feMergeNode in="white" />
+          </feMerge>
+        </filter>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

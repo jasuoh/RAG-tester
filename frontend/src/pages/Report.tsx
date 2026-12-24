@@ -150,7 +150,7 @@ export function Report({ run }: { run: RunView }) {
         <div className="grid gap-[18px] lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <section className="glass flex items-center gap-6 px-6 py-6 md:px-9">
             <div className="mr-auto min-w-0">
-              <h1 className="silver text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</h1>
+              <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px]">{run.verdict ? VERDICT_NAMES[run.verdict] : STATE_NAMES[run.state]}</h1>
               <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
               <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 empty:hidden">
                 {failures.length > 0 && (

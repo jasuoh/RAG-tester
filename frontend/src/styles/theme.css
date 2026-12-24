@@ -30,7 +30,8 @@
   --button: #f5f5f5;
   --button-ink: #0a0a0a;
   --silver: linear-gradient(170deg, #ffffff 20%, #b4b4b4 62%, #ececec 92%);
-  --silver-button: linear-gradient(165deg, #ffffff, #d2d2d2 55%, #f2f2f2);
+  --chrome: linear-gradient(177deg, #ffffff 22%, #b0b0b0 46%, #5e5e5e 56%, #e8e8e8 58%, #a0a0a0 84%);
+  --silver-button: linear-gradient(180deg, #9d9d9d, #ffffff 9%, #f0f0f0 80%, #a9a9a9 89%, #fafafa 91%, #d6d6d6);
   --shadow: rgb(0 0 0 / 0.45);
 }
 
@@ -61,7 +62,8 @@
   --button: #141414;
   --button-ink: #ffffff;
   --silver: linear-gradient(170deg, #0a0a0a 20%, #5c5c5c 62%, #1f1f1f 92%);
-  --silver-button: linear-gradient(165deg, #333333, #0c0c0c 55%, #262626);
+  --chrome: linear-gradient(177deg, #0a0a0a 22%, #3a3a3a 46%, #6e6e6e 56%, #0a0a0a 58%, #444444 84%);
+  --silver-button: linear-gradient(180deg, #6a6a6a, #161616 9%, #1c1c1c 80%, #5a5a5a 89%, #0c0c0c 91%, #262626);
   --shadow: rgb(0 0 0 / 0.14);
 }
 
@@ -87,6 +89,10 @@
 @utility silver-button {
   background: var(--silver-button);
   color: var(--button-ink);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.55),
+    inset 0 -2px 5px rgb(164 92 255 / 0.35),
+    inset 0 2px 5px rgb(47 224 192 / 0.25);
 }
 
 @layer base {
@@ -98,6 +104,14 @@
   button:not(:disabled),
   label:has(input) {
     cursor: pointer;
+  }
+  a[class*="rounded-full"],
+  button {
+    transition: scale 160ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  a[class*="rounded-full"]:active,
+  button:not(:disabled):active {
+    scale: 0.98;
   }
   :focus-visible {
     outline: 2px solid var(--fact);
@@ -118,30 +132,33 @@
   }
   .glass {
     position: relative;
+    isolation: isolate;
     border-radius: 26px;
     background: linear-gradient(160deg, var(--glass-1), var(--glass-2));
     backdrop-filter: blur(20px) saturate(1.25);
     box-shadow: 0 18px 44px var(--shadow);
   }
-  /* A thin edge that catches light at two corners. */
+  /* A metal edge that catches light at two corners and near the mouse. */
   .glass::before {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    padding: 1px;
+    padding: 2px;
     background:
-      radial-gradient(260px circle at var(--x, -999px) var(--y, -999px), var(--shine), transparent),
-      linear-gradient(150deg, var(--rim), var(--rim-soft) 34%, var(--rim-soft) 70%, var(--rim));
+      radial-gradient(120px circle at var(--x, -999px) var(--y, -999px), var(--shine), transparent),
+      radial-gradient(400px circle at var(--x, -999px) var(--y, -999px), transparent 20%, rgb(164 92 255 / 0.9) 38%, rgb(255 120 200 / 0.6) 50%, rgb(47 224 192 / 0.8) 66%, rgb(157 255 87 / 0.4) 82%, transparent),
+      linear-gradient(150deg, var(--rim), var(--rim-soft) 16%, var(--rim) 24%, var(--rim-soft) 27%, var(--rim-soft) 70%, var(--rim) 78%, var(--rim-soft) 81%, var(--rim));
     mask:
       linear-gradient(#000 0 0) content-box exclude,
       linear-gradient(#000 0 0);
     pointer-events: none;
   }
-  /* A soft light under the mouse, see pointer.ts. */
+  /* A soft light under the mouse, behind the text, see pointer.ts. */
   .glass::after {
     content: "";
     position: absolute;
+    z-index: -1;
     inset: 0;
     border-radius: inherit;
     background: radial-gradient(420px circle at var(--x, -999px) var(--y, -999px), var(--sheen), transparent);
@@ -153,7 +170,17 @@
     color: transparent;
     padding-bottom: 0.08em;
   }
+  /* Only for one headline per page: hard bands and coloured light on the edges. */
+  .chrome {
+    background: var(--chrome);
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.08em;
+    font-weight: 700;
+    filter: url("#chrome") drop-shadow(0 3px 5px var(--shadow));
+  }
   @media (forced-colors: active) {
+    .chrome,
     .silver {
       color: CanvasText;
     }
@@ -170,5 +197,8 @@
   }
   & .glow {
     background: var(--base);
+  }
+  & .chrome {
+    filter: none;
   }
 }
