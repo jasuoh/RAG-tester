@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { isActive, type Project, useProject, useRuns, useStart } from "../api/client";
+import { isActive, type Project, type Section, useProject, useRuns, useStart } from "../api/client";
 import { type Bonus, BonusForm, saveBonus, savedBonus } from "../components/BonusForm";
 import { StatusIcon } from "../components/StatusIcon";
 import { Button, Page, Panel, Problem } from "../components/ui";
-import { ago, count, STATE_NAMES, VERDICT_NAMES } from "../words";
+import { ago, count, SECTION_NAMES, STATE_NAMES, VERDICT_NAMES } from "../words";
 
 const MODES = [
   { mode: "quick", name: "Quick", text: "About 10 minutes. The basics and common crashes." },
   { mode: "full", name: "Full", text: "Under 35 minutes. Everything, including bonuses." },
 ] as const;
+
+const SECTIONS = Object.keys(SECTION_NAMES) as Section[];
+const QUICK: Section[] = ["setup", "index", "public", "planted", "edge"];
 
 const FILES: { name: string; keys: string[]; missing: string }[] = [
   { name: "vLLM 0.10.1", keys: ["corpus"], missing: "Not found" },
@@ -87,10 +90,15 @@ export function Start() {
   const [entered, setEntered] = useState<Bonus>();
   const bonus = entered ?? view?.bonus ?? savedBonus();
 
+  const offered = SECTIONS.filter((section) => mode === "full" || QUICK.includes(section));
+  const [chosen, setPicked] = useState<Section[]>([]);
+  const picked = chosen.filter((section) => offered.includes(section));
+  const withBonus = mode === "full" && (picked.length === 0 || picked.includes("bonus"));
+
   function begin() {
     saveBonus(bonus);
     start.mutate(
-      { mode, seed: seed === "" ? undefined : Number(seed), bonus },
+      { mode, seed: seed === "" ? undefined : Number(seed), bonus, sections: picked.length ? picked : undefined },
       { onSuccess: ({ id }) => navigate(`/runs/${id}`) },
     );
   }
@@ -114,8 +122,25 @@ export function Start() {
                 </label>
               ))}
             </div>
+            <details className="mt-4">
+              <summary className="w-fit cursor-pointer rounded-lg text-mute">Pick single sections</summary>
+              <div className="mt-3 grid gap-x-5 gap-y-1.5 sm:grid-cols-3">
+                {offered.map((section) => (
+                  <label key={section} className="grid cursor-pointer grid-cols-[30px_1fr]">
+                    <input
+                      type="checkbox"
+                      className="mt-1 size-[17px] accent-fact"
+                      checked={picked.includes(section)}
+                      onChange={(event) => setPicked(event.target.checked ? [...picked, section] : picked.filter((item) => item !== section))}
+                    />
+                    {SECTION_NAMES[section]}
+                  </label>
+                ))}
+              </div>
+              <p className="mt-3 text-[14.5px] text-mute">Pick none to run all. What a section needs, such as the index, runs too.</p>
+            </details>
           </Panel>
-          {mode === "full" && (
+          {withBonus && (
             <Panel title="Your bonuses">
               <p className="mb-5 text-mute">
                 Leave out what you did not build. A <code className="font-mono text-[13px]">rag-tester.toml</code> in your project fills this in.

@@ -5,12 +5,13 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from rag_tester.core.context import RunContext
+from rag_tester.core.indexing import INDEX_LIMIT_S, index_corpus
 from rag_tester.core.models import CheckResult, Status
-from rag_tester.core.process import CommandResult, ended
+from rag_tester.core.process import ended
 from rag_tester.core.recall import time_status
 
 WARN_AFTER_S = 300
-FAIL_AFTER_S = 600
+FAIL_AFTER_S = INDEX_LIMIT_S
 DOWNLOAD_BYTES = 10_000_000
 
 
@@ -27,12 +28,6 @@ def _size(folder: Path) -> int:
     )
 
 
-def index_corpus(ctx: RunContext, timed: bool = True) -> CommandResult:
-    """Index the active corpus from a clean state."""
-    ctx.ws.reset_index()
-    return ctx.cli("index", "--max_chunk_size", "2000", timeout_s=FAIL_AFTER_S, timed=timed)
-
-
 def index(ctx: RunContext) -> Iterator[CheckResult]:
     title = "The whole corpus is indexed"
     if ctx.data.corpus is None:
@@ -40,7 +35,6 @@ def index(ctx: RunContext) -> Iterator[CheckResult]:
             "index.run", title, Status.SKIPPED, found="The vLLM 0.10.1 corpus was not found."
         )
         return
-    ctx.ws.activate("full")
     models = ctx.config.cache_dir / "huggingface"
     before = _size(models)
     ran = index_corpus(ctx)

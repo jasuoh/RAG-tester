@@ -52,6 +52,14 @@ export const useStart = () => {
 export const useCancel = (id: number) =>
   useMutation({ mutationFn: () => call<null>(`/runs/${id}/cancel`, "POST") });
 
+export const useContinue = (id: number) => {
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: () => call<null>(`/runs/${id}/continue`, "POST"),
+    onSuccess: () => queries.invalidateQueries(),
+  });
+};
+
 export type Form = Schemas["StartTry"]["form"];
 
 export const useTry = (id: number | undefined) =>

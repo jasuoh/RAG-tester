@@ -132,3 +132,18 @@ def test_cancel(repo: Repo, config: RunConfig) -> None:
 def test_unknown_run(repo: Repo) -> None:
     with pytest.raises(KeyError):
         repo.get_run(99)
+
+
+def test_last_times_come_from_the_same_project_and_mode(repo: Repo, config: RunConfig) -> None:
+    assert repo.last_durations(config.project, Mode.QUICK) == {}
+    run_id = repo.create_run(config)
+    repo.claim_next()
+    for name in (Section.SETUP, Section.EDGE):
+        repo.add_event(run_id, section(name, "running"))
+        repo.add_event(run_id, check(f"{name}.{'not_run' if name == Section.EDGE else 'a'}"))
+        repo.add_event(run_id, section(name, "finished"))
+    assert repo.last_durations(config.project, Mode.QUICK) == {}
+    repo.finish(run_id, Verdict.READY)
+    assert set(repo.last_durations(config.project, Mode.QUICK)) == {Section.SETUP}
+    assert repo.last_durations(config.project, Mode.FULL) == {}
+    assert repo.last_durations(config.project / "other", Mode.QUICK) == {}

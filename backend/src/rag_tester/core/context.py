@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from rag_tester.core.bonus import BonusConfig
 from rag_tester.core.corpus import DataFiles, find_data, slice_files, small_files
+from rag_tester.core.disk import DiskFull, says_disk_full
 from rag_tester.core.models import CheckResult, Event, Mode, Section, Status
 from rag_tester.core.process import CommandResult, run_command, student_env
 from rag_tester.core.workspace import Workspace
@@ -56,6 +57,7 @@ class RunContext:
         self.data: DataFiles = find_data(config.data_roots)
         self.first_index_s: float | None = None
         self.small_index_s: float | None = None
+        self.full_indexes = 0
         self.planted: Planted | None = None
         self._ws: Workspace | None = None
 
@@ -88,7 +90,7 @@ class RunContext:
         if timed:
             self.emit(Event(kind="timing", payload={"active": True}))
         try:
-            return run_command(
+            ran = run_command(
                 argv,
                 self.ws.root,
                 timeout_s,
@@ -99,6 +101,9 @@ class RunContext:
         finally:
             if timed:
                 self.emit(Event(kind="timing", payload={"active": False}))
+        if ran.returncode != 0 and says_disk_full(ran.output):
+            raise DiskFull
+        return ran
 
     def cli(
         self, command: str, *args: str, timeout_s: float = 60, timed: bool = False

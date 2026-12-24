@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 REPO = Path(__file__).parents[1]
@@ -24,6 +25,31 @@ def slow_down(student: Path, seconds: int) -> None:
     subprocess.run(["git", *author, "commit", "-qam", "Slow down"], cwd=student, check=True)
 
 
+class Worker(threading.Thread):
+    """Starts the worker again whenever it ends, like Docker does."""
+
+    def __init__(self, env: dict[str, str], pid_file: Path | None) -> None:
+        super().__init__(daemon=True)
+        self._env = env
+        self._pid_file = pid_file
+        self._stopping = threading.Event()
+        self._process: subprocess.Popen[bytes] | None = None
+
+    def run(self) -> None:
+        command = [sys.executable, "-m", "rag_tester.worker.main"]
+        while not self._stopping.is_set():
+            self._process = subprocess.Popen(command, env=self._env)
+            if self._pid_file:
+                self._pid_file.write_text(str(self._process.pid))
+            self._process.wait()
+
+    def stop(self) -> None:
+        self._stopping.set()
+        if self._process:
+            self._process.terminate()
+        self.join()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=4242)
@@ -31,6 +57,7 @@ def main() -> None:
     parser.add_argument("--project", type=Path, help="a real project")
     parser.add_argument("--data", type=Path, help="folder with 42's files")
     parser.add_argument("--slow", type=int, default=0, help="seconds make lint waits")
+    parser.add_argument("--pid-file", type=Path, help="where to write the worker's process id")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as name:
         base = Path(name)
@@ -51,7 +78,8 @@ def main() -> None:
             "TESTER_DATABASE": str(storage / "database/tester.db"),
             "TESTER_PAGE": str(REPO / "frontend/dist"),
         }
-        worker = subprocess.Popen([sys.executable, "-m", "rag_tester.worker.main"], env=env)
+        worker = Worker(env, args.pid_file)
+        worker.start()
         try:
             server = [sys.executable, "-m", "uvicorn", "--factory", "rag_tester.api.main:from_env"]
             server += ["--port", str(args.port), "--log-level", "warning"]
@@ -60,8 +88,7 @@ def main() -> None:
         except KeyboardInterrupt:
             pass
         finally:
-            worker.terminate()
-            worker.wait()
+            worker.stop()
 
 
 if __name__ == "__main__":

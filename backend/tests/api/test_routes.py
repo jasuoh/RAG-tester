@@ -123,3 +123,15 @@ def test_times_say_that_they_are_utc(client: TestClient) -> None:
     run_id = client.post("/api/runs", json={"mode": "quick"}).json()["id"]
     created = datetime.fromisoformat(client.get(f"/api/runs/{run_id}").json()["created_at"])
     assert created.utcoffset() == timedelta(0)
+
+
+def test_only_the_sections_of_the_mode_are_planned(client: TestClient) -> None:
+    body = {"mode": "quick", "sections": ["edge"]}
+    run = client.get(f"/api/runs/{client.post('/api/runs', json=body).json()['id']}").json()
+    assert run["planned_sections"] == ["setup", "edge"]
+    assert run["expected_s"]["edge"] > 0
+
+
+def test_nothing_to_run_is_refused(client: TestClient) -> None:
+    body = {"mode": "quick", "sections": ["bonus"]}
+    assert client.post("/api/runs", json=body).status_code == 422

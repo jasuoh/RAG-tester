@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import type { Check, RunView, Section } from "../api/client";
+import { type Check, type RunView, type Section, useContinue } from "../api/client";
 import { Answers } from "../components/AnswerCard";
 import { Facts } from "../components/FileMap";
 import { Findings } from "../components/Findings";
@@ -8,13 +8,15 @@ import { Misses } from "../components/Misses";
 import { CommandBox } from "../components/CommandBox";
 import { sectionNote, sectionStatus, SectionList } from "../components/SectionList";
 import { StatusIcon } from "../components/StatusIcon";
-import { Page } from "../components/ui";
+import { Button, Page, Problem } from "../components/ui";
 import { clock, count, MODE_NAMES, SECTION_NAMES, STATE_NAMES, VERDICT_NAMES } from "../words";
 
 function subline(run: RunView, failures: number, warnings: number): string {
   if (run.state === "interrupted") return run.reason ?? "The tester was stopped before the end.";
   if (run.state === "cancelled") return "You stopped this rehearsal, so there is no verdict.";
   if (run.verdict === "ready") return warnings ? "No mandatory check failed. Read the warnings before your defense." : "No mandatory check failed.";
+  if (run.verdict === "incomplete" && !run.checks.some((check) => check.mandatory !== false && check.status === "skipped"))
+    return "Nothing failed, but you did not pick every section, so there is no clear answer.";
   if (run.verdict === "incomplete") return "Some mandatory checks could not run, so there is no clear answer.";
   return `${count(failures, "thing")} to fix before your defense`;
 }
@@ -73,12 +75,27 @@ export function CheckList({ checks }: { checks: Check[] }) {
   );
 }
 
+function Continue({ run }: { run: RunView }) {
+  const go = useContinue(run.id);
+  const done = run.sections.filter((section) => section.state === "finished").length;
+  return (
+    <div className="grid justify-items-start gap-2 sm:justify-items-end">
+      <Button onClick={() => go.mutate()} disabled={go.isPending || go.isSuccess}>
+        Continue
+      </Button>
+      <span className="text-[14.5px] text-mute">
+        {done} of {count(run.planned_sections.length, "section")} saved, the rest will run
+      </span>
+      {go.error && <Problem>{go.error.message}</Problem>}
+    </div>
+  );
+}
+
 export function Report({ run }: { run: RunView }) {
   const mandatory = run.checks.filter((check) => check.mandatory !== false);
   const failures = mandatory.filter((check) => check.status === "fail");
   const warnings = mandatory.filter((check) => check.status === "warn");
   const [selected, setSelected] = useState<Section | undefined>(failures[0]?.section ?? run.planned_sections[0]);
-  const seconds = run.started_at && run.finished_at ? (Date.parse(run.finished_at) - Date.parse(run.started_at)) / 1000 : 0;
 
   const items = run.planned_sections.map((section) => {
     const known = run.sections.find((item) => item.section === section);
@@ -92,6 +109,8 @@ export function Report({ run }: { run: RunView }) {
       note: done ? sectionNote(checks) : "Not finished",
     };
   });
+
+  const seconds = items.reduce((sum, item) => sum + (item.seconds ?? 0), 0);
 
   return (
     <Page
@@ -111,6 +130,7 @@ export function Report({ run }: { run: RunView }) {
             </h1>
             <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
           </div>
+          {run.state === "interrupted" && <Continue run={run} />}
           {failures.length > 0 && (
             <p>
               <b className="block font-semibold text-bad-ink">{count(failures.length, "failure")}</b>

@@ -1,7 +1,5 @@
-import os
 import signal
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -12,24 +10,12 @@ from rag_tester.core.context import RunConfig
 from rag_tester.core.models import Section, Verdict
 from rag_tester.store.repo import Repo, RunState
 from rag_tester.worker.main import work_once
+from workers import start_worker, wait_for
 
 
 @pytest.fixture
 def config(make_context: MakeContext) -> RunConfig:
     return make_context().config.model_copy(update={"sections": [Section.SETUP]})
-
-
-def wait_for(repo: Repo, run_id: int, *states: RunState, timeout_s: float = 40) -> RunState:
-    end = time.monotonic() + timeout_s
-    while (state := repo.get_run(run_id).state) not in states:
-        assert time.monotonic() < end, f"still {state}"
-        time.sleep(0.05)
-    return state
-
-
-def start_worker(database: Path) -> subprocess.Popen[bytes]:
-    env = {**os.environ, "TESTER_DATABASE": str(database)}
-    return subprocess.Popen([sys.executable, "-m", "rag_tester.worker.main"], env=env)
 
 
 def test_worker_runs_a_rehearsal(tmp_path: Path, config: RunConfig) -> None:
@@ -38,7 +24,7 @@ def test_worker_runs_a_rehearsal(tmp_path: Path, config: RunConfig) -> None:
     run_id = repo.create_run(config)
     assert work_once(repo)
     run = repo.get_run(run_id)
-    assert (run.state, run.verdict) == (RunState.FINISHED, Verdict.READY)
+    assert (run.state, run.verdict) == (RunState.FINISHED, Verdict.INCOMPLETE)
     assert run.commit is not None and len(run.commit) == 40
     assert len(repo.checks(run_id)) == 16
     assert CACHE.is_dir()

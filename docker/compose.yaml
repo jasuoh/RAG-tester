@@ -33,6 +33,8 @@ services:
   worker:
     <<: *service
     command: [python, -m, rag_tester.worker.main]
+    # A worker killed for lack of memory comes back and offers Continue.
+    restart: on-failure
     depends_on:
       app: {condition: service_healthy}
     volumes: *volumes

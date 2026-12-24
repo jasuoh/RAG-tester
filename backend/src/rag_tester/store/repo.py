@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from rag_tester.core.bonus import Form, Tried
 from rag_tester.core.context import RunConfig
-from rag_tester.core.models import CheckResult, Event, Section, Verdict
+from rag_tester.core.models import CheckResult, Event, Mode, Section, Verdict
 from rag_tester.store.tables import CheckRow, EventRow, RunRow, SectionRow, TrialRow
 
 STOPPED = "The tester was stopped before the end, for example by a logout."
@@ -305,6 +305,20 @@ class Repo:
             if result.section in done:
                 done[result.section].append(result)
         return done
+
+    def last_durations(self, project: Path, mode: Mode) -> dict[Section, float]:
+        """Return how long each section took in the project's last finished run of a mode."""
+        for run in self.list_runs():
+            same = run.config.project == project and run.config.mode == mode
+            if not same or run.state != RunState.FINISHED:
+                continue
+            skipped = {r.section for r in self.checks(run.id) if r.id.endswith(".not_run")}
+            return {
+                item.section: (item.finished_at - item.started_at).total_seconds()
+                for item in self.sections(run.id)
+                if item.finished_at and item.section not in skipped
+            }
+        return {}
 
     def create_trial(self, config: RunConfig, form: Form) -> int:
         """Queue a bonus command. Raises StateError while a rehearsal is queued or running."""

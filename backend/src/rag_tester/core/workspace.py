@@ -103,6 +103,11 @@ class Workspace:
         return workspace
 
     @property
+    def active(self) -> str | None:
+        """The name of the prepared folder that is `data/` now."""
+        return self._active
+
+    @property
     def data(self) -> Path:
         return self.root / "data"
 

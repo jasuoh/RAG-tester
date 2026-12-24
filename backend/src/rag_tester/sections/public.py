@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel, JsonValue
 
 from rag_tester.core.context import RunContext
+from rag_tester.core.indexing import ensure_indexed
 from rag_tester.core.models import CheckResult, Status
 from rag_tester.core.process import ended
 from rag_tester.core.recall import Source, found_share, recall_at_k, recall_status, time_status
@@ -51,7 +52,7 @@ def reported_recall(output: str) -> float | None:
 
 def public(ctx: RunContext) -> Iterator[CheckResult]:
     searched: list[Searched] = []
-    ctx.ws.activate("full")
+    ensure_indexed(ctx)
     for kind in BARS:
         answers = getattr(ctx.data, f"{kind}_answered")
         if answers is None or getattr(ctx.data, f"{kind}_unanswered") is None:

@@ -2,6 +2,7 @@
 
 import logging
 import os
+import shutil
 import signal
 import sys
 import threading
@@ -9,8 +10,10 @@ import time
 from pathlib import Path
 
 from rag_tester.core.bonus import Tried
+from rag_tester.core.disk import is_disk_full
 from rag_tester.core.engine import Cancelled, run_rehearsal, run_trial
 from rag_tester.core.models import Event
+from rag_tester.core.workspace import ProjectError
 from rag_tester.store.repo import Repo
 
 POLL_S = 0.5
@@ -67,15 +70,27 @@ def work_once(repo: Repo) -> bool:
         verdict = run_rehearsal(run.config, _Recorder(repo, run.id), cancel, done)
     except Cancelled:
         repo.cancelled(run.id)
+    except ProjectError as error:
+        repo.interrupt(run.id, str(error))
     except Exception as error:
         log.exception("Run %s stopped", run.id)
-        repo.interrupt(run.id, f"The tester had a problem: {error}")
+        if is_disk_full(error):
+            repo.interrupt(run.id, _make_space(run.config.work_dir))
+        else:
+            repo.interrupt(run.id, f"The tester had a problem: {error}")
     else:
         repo.finish(run.id, verdict)
     finally:
         stop.set()
         watcher.join()
     return True
+
+
+def _make_space(work_dir: Path) -> str:
+    """Delete the project's copy, which Continue makes again, and say what happened."""
+    free = shutil.disk_usage(work_dir).free if work_dir.exists() else 0
+    shutil.rmtree(work_dir, ignore_errors=True)
+    return f"The disk is full, only {free / 1e9:.1f} GB were free. Free some space, then continue."
 
 
 def _try_once(repo: Repo) -> bool:

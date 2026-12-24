@@ -14,7 +14,8 @@ from rag_tester.api.events import stream_events
 from rag_tester.core.bonus import BonusConfig, BonusError, Form, Tried, load_bonus
 from rag_tester.core.context import RunConfig
 from rag_tester.core.corpus import DataFiles, find_data
-from rag_tester.core.engine import SECTIONS
+from rag_tester.core.engine import CHANGED, plan_sections
+from rag_tester.core.estimate import expected_seconds
 from rag_tester.core.models import CheckResult, Mode, Section, Verdict
 from rag_tester.core.seeds import new_seed
 from rag_tester.core.workspace import ProjectError, describe_project
@@ -22,6 +23,8 @@ from rag_tester.store.repo import Repo, Run, RunState, SectionState, StateError
 
 if TYPE_CHECKING:
     from rag_tester.api.main import Settings
+
+GONE = "This rehearsal is not stored here. 42 PCs are cleaned now and then. Start a new one."
 
 
 class ProjectView(BaseModel):
@@ -76,6 +79,7 @@ class RunView(RunSummary):
     planned_sections: list[Section]
     sections: list[SectionState]
     checks: list[CheckResult]
+    expected_s: dict[Section, float] = Field(description="How long each section should take.")
 
 
 def _summary(run: Run) -> RunSummary:
@@ -96,12 +100,21 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
         roots = [settings.project, settings.data, settings.storage / "uploads"]
         return [root for root in roots if root is not None]
 
+    def require_space() -> None:
+        free, needed = free_bytes(), settings.needed_bytes
+        if free < needed:
+            raise HTTPException(
+                status.HTTP_507_INSUFFICIENT_STORAGE,
+                f"Only {free / 1e9:.1f} GB are free, but {needed / 1e9:.1f} GB are needed.",
+            )
+
     def existing(run_id: int) -> Run:
         try:
             return repo.get_run(run_id)
         except KeyError:
             raise HTTPException(
-                status.HTTP_404_NOT_FOUND, "This rehearsal does not exist."
+                status.HTTP_404_NOT_FOUND,
+                GONE,
             ) from None
 
     def config_for(
@@ -118,7 +131,7 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             cache_dir=settings.storage / "cache",
             seed=new_seed() if seed is None else seed,
             mode=mode,
-            sections=sections or [section for section in Section if section in SECTIONS],
+            sections=plan_sections(mode, sections),
             bonus=bonus,
         )
 
@@ -148,13 +161,10 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
             describe_project(settings.project, scratch)
         except ProjectError as error:
             raise HTTPException(422, str(error)) from None
-        free, needed = free_bytes(), settings.needed_bytes
-        if free < needed:
-            raise HTTPException(
-                status.HTTP_507_INSUFFICIENT_STORAGE,
-                f"Only {free / 1e9:.1f} GB are free, but {needed / 1e9:.1f} GB are needed.",
-            )
+        require_space()
         config = config_for("work", body.bonus, body.mode, body.seed, body.sections)
+        if not config.sections:
+            raise HTTPException(422, "A quick rehearsal has none of these sections.")
         try:
             return Started(id=repo.create_run(config))
         except StateError as error:
@@ -167,9 +177,12 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
     @router.get("/runs/{run_id}")
     def run(run_id: int) -> RunView:
         found = existing(run_id)
+        config = found.config
+        last = repo.last_durations(config.project, config.mode)
         return RunView(
             **_summary(found).model_dump(),
-            planned_sections=found.config.sections,
+            planned_sections=config.sections,
+            expected_s=expected_seconds(config.sections, config.mode, last),
             sections=repo.sections(run_id),
             checks=repo.checks(run_id),
         )
@@ -184,7 +197,14 @@ def make_router(settings: "Settings", repo: Repo) -> APIRouter:
 
     @router.post("/runs/{run_id}/continue", status_code=status.HTTP_202_ACCEPTED)
     def continue_run(run_id: int) -> None:
-        existing(run_id)
+        found = existing(run_id)
+        try:
+            now = describe_project(settings.project, scratch).commit
+        except ProjectError as error:
+            raise HTTPException(422, str(error)) from None
+        if found.commit is not None and found.commit != now:
+            raise HTTPException(status.HTTP_409_CONFLICT, CHANGED)
+        require_space()
         try:
             repo.requeue(run_id)
         except StateError as error:

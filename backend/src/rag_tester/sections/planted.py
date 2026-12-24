@@ -6,12 +6,13 @@ from pathlib import Path
 from pydantic import JsonValue
 
 from rag_tester.core.context import Planted, RunContext
+from rag_tester.core.indexing import ensure_indexed
 from rag_tester.core.models import CheckResult, Event, Status
 from rag_tester.core.process import ended
 from rag_tester.core.recall import Source
 from rag_tester.core.search import SearchRun, search_questions
 from rag_tester.planting.facts import Fact, covers_in_bytes, is_hit
-from rag_tester.planting.plant import plant, plant_again_in_slice
+from rag_tester.planting.plant import planned_place, plant, plant_again_in_slice
 
 K = 10
 BARS = {"docs": 0.80, "code": 0.50}
@@ -34,6 +35,9 @@ def _any_new_file(planted: Planted, run: SearchRun) -> bool:
 
 
 def planted(ctx: RunContext) -> Iterator[CheckResult]:
+    if planned_place(ctx) == "full":
+        # New files must meet an index without them, also after an interruption.
+        ensure_indexed(ctx)
     world = plant(ctx)
     facts = world.planting.facts
     _show(ctx, ["open"] * len(facts))

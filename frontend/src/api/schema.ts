@@ -331,6 +331,13 @@ export interface components {
             sections: components["schemas"]["SectionState"][];
             /** Checks */
             checks: components["schemas"]["CheckResult"][];
+            /**
+             * Expected S
+             * @description How long each section should take.
+             */
+            expected_s: {
+                [key: string]: number;
+            };
         };
         /** SearchBonus */
         SearchBonus: {

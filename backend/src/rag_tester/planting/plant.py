@@ -3,12 +3,13 @@
 from pathlib import Path
 
 from rag_tester.core.context import Planted, RunContext
+from rag_tester.core.indexing import INDEX_LIMIT_S
 from rag_tester.core.models import Mode, Section
 from rag_tester.core.seeds import rng_for
 from rag_tester.planting.facts import Folders, Planting, allowed_folders, make_facts
 from rag_tester.planting.open_data import OpenData, load_open_data
 
-INDEX_TIMEOUT_S = 600
+MOST_FULL_INDEXES = 2
 SLOW_INDEX_S = 300
 
 
@@ -42,9 +43,13 @@ def plant(ctx: RunContext) -> Planted:
     if ctx.planted is not None:
         ctx.ws.activate(ctx.planted.where)
         return ctx.planted
+    return _plant_in(ctx, _planting(ctx), _open_data(ctx), planned_place(ctx))
+
+
+def planned_place(ctx: RunContext) -> str:
     slow = ctx.first_index_s is not None and ctx.first_index_s > SLOW_INDEX_S
-    where = "slice" if ctx.config.mode == Mode.QUICK or slow else "full"
-    return _plant_in(ctx, _planting(ctx), _open_data(ctx), where)
+    often = ctx.full_indexes >= MOST_FULL_INDEXES
+    return "slice" if ctx.config.mode == Mode.QUICK or slow or often else "full"
 
 
 def plant_again_in_slice(ctx: RunContext, world: Planted) -> Planted:
@@ -63,7 +68,9 @@ def _plant_in(ctx: RunContext, planting: Planting, open_data: OpenData, where: s
     ctx.ws.activate(where)
     if where == "slice":
         ctx.ws.reset_index()
+    else:
+        ctx.full_indexes += 1
     _write(ctx, planting.files | open_data.files)
-    ran = ctx.cli("index", "--max_chunk_size", "2000", timeout_s=INDEX_TIMEOUT_S)
+    ran = ctx.cli("index", "--max_chunk_size", "2000", timeout_s=INDEX_LIMIT_S)
     ctx.planted = Planted(planting=planting, open_data=open_data, where=where, ran=ran)
     return ctx.planted

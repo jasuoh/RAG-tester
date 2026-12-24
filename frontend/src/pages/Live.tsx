@@ -6,6 +6,7 @@ import { FactBall, type FactState } from "../components/FactBall";
 import { sectionNote, sectionStatus, SectionList } from "../components/SectionList";
 import { StatusIcon } from "../components/StatusIcon";
 import { Button, Page, Panel, Problem } from "../components/ui";
+import { timeLeft, timeUsed } from "../time";
 import { clock, count, MODE_NAMES, SECTION_NAMES } from "../words";
 
 function useNow(): number {
@@ -33,7 +34,8 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
 
   const current = run.planned_sections.find((section) => live.sections[section]?.state === "running");
   const problems = live.checks.filter((check) => check.status === "fail").length;
-  const begun = Object.values(live.sections).map((section) => section.startedAt);
+  const used = timeUsed(live.sections, now);
+  const minutes = Math.ceil(timeLeft(run.planned_sections, run.expected_s, live.sections, now) / 60);
   const items = run.planned_sections.map((section) => {
     const known = live.sections[section];
     const checks = live.checks.filter((check) => check.section === section);
@@ -49,7 +51,7 @@ export function Live({ run, onEnd }: { run: RunView; onEnd: () => void }) {
   return (
     <Page
       title="RAG rehearsal"
-      note={`${MODE_NAMES[run.mode]}${begun.length ? `, ${clock(now - Math.min(...begun))} so far` : ""}`}
+      note={`${MODE_NAMES[run.mode]}, ${clock(used)} so far, ${minutes > 0 ? `about ${count(minutes, "minute")} left` : "nearly done"}`}
       actions={
         <Button onClick={() => cancel.mutate()} disabled={cancel.isPending || cancel.isSuccess}>
           {cancel.isSuccess ? "Stopping" : "Stop"}

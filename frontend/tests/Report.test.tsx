@@ -1,12 +1,52 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
-import type { Check } from "../src/api/client";
-import { CheckList } from "../src/pages/Report";
+import userEvent from "@testing-library/user-event";
+import { afterEach, expect, test, vi } from "vitest";
+import type { RunView } from "../src/api/client";
+import { Report } from "../src/pages/Report";
 
-const check = (title: string, status: Check["status"]) => ({ id: title, title, status, section: "edge", output: "" }) as Check;
+const run = {
+  id: 3,
+  state: "interrupted",
+  reason: "The tester was stopped.",
+  verdict: null,
+  mode: "quick",
+  seed: 7,
+  commit: null,
+  created_at: "2026-01-01T10:00:00Z",
+  started_at: "2026-01-01T10:00:00Z",
+  finished_at: "2026-01-01T12:00:00Z",
+  planned_sections: ["setup", "index", "edge"],
+  sections: [{ section: "setup", state: "finished", started_at: "2026-01-01T10:00:00Z", finished_at: "2026-01-01T10:01:15Z" }],
+  checks: [],
+  expected_s: {},
+} as unknown as RunView;
 
-test("problems come first, otherwise the order stays", () => {
-  render(<CheckList checks={[check("A", "pass"), check("B", "skipped"), check("C", "warn"), check("D", "fail"), check("E", "pass")]} />);
-  const titles = screen.getAllByRole("listitem").map((item) => item.querySelector(".font-medium")!.textContent);
-  expect(titles).toEqual(["D", "C", "A", "B", "E"]);
+const show = (view: RunView) =>
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <Report run={view} />
+    </QueryClientProvider>,
+  );
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("an interrupted run can be continued", async () => {
+  const fetcher = vi.fn(async (_url: string, _options?: RequestInit) => new Response(JSON.stringify({ detail: "Your project changed since then." }), { status: 409 }));
+  vi.stubGlobal("fetch", fetcher);
+  show(run);
+  expect(screen.getByText(/1 of 3 sections/)).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+  expect(fetcher.mock.calls[0]![0]).toBe("/api/runs/3/continue");
+  expect(await screen.findByText("Your project changed since then.")).toBeTruthy();
+});
+
+test("the time is what the sections took", () => {
+  show(run);
+  expect(screen.getByText(/Quick, 1:15/)).toBeTruthy();
+});
+
+test("a finished run cannot be continued", () => {
+  show({ ...run, state: "finished", verdict: "ready" });
+  expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
 });
