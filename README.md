@@ -8,7 +8,10 @@ There is no Zorvex cache. Ragvex made it up and hid it in the vLLM source code.
 Ragvex rehearses your defense of the 42 project "RAG against the machine". Public
 questions can be tuned for. Twenty facts that did not exist a minute ago cannot.
 
-![A rehearsal while it runs](docs/images/live.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/live-light.png">
+  <img alt="A rehearsal while it runs" src="docs/images/live-dark.png">
+</picture>
 
 ## Start
 
@@ -23,8 +26,12 @@ make run PROJECT=~/my-rag
 ```
 
 Open <http://localhost:4242> and pick **Quick** (about 10 minutes) or **Full** (under 35).
-At the end you are **ready**, **not ready** or **incomplete**, and every failure shows the
-command that repeats it.
+At the end you are **ready**, **not ready** or **incomplete**, and you see what to fix.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/report-light.png">
+  <img alt="The report of a finished rehearsal" src="docs/images/report-dark.png">
+</picture>
 
 ## What you face
 
@@ -34,35 +41,28 @@ command that repeats it.
 | **Index** | The whole corpus, in time |
 | **Public questions** | Recall@5 of 80% on docs and 50% on code |
 | **Planted facts** | Twenty new ones in every run, with decoys next to them |
-| **Edge cases** | Broken files, odd arguments, and whether `--max_chunk_size` does anything |
+| **Edge cases** | Broken files and odd arguments, never a traceback |
 | **Fuzzing** | Two minutes of random hostile input |
 | **Open data** | Questions from Wikipedia and real code searches |
 | **Answers** | Correct, grounded and readable, graded for guidance |
 | **Bonuses** | Semantic, hybrid, incremental, caching, HTTP API |
 
-Quick runs the first four and a few edge cases. Only clear breaks of the subject fail. A
-slightly slow PC, a weak answer or an unusual design does not.
+Quick runs the first four and a few edge cases. A slightly slow PC, a weak answer or an
+unusual design never fails you, only a clear break of the subject does.
 
 ## At 42
 
-- Large files go to goinfre.
-- Logged out after 42 minutes? **Continue** picks up where the run stopped.
-- Your folder is never changed. The tester works on a copy of your **last commit**.
-- The datasets and the moulinette are not included. If your project does not contain them,
-  drop the zip files on the page. They stay on your PC.
-- Your code runs in a container with internet access. It can read your project, the folders its
-  links point to, and past results, so only test projects you trust.
+- **Storage:** large files go to goinfre. Without it, on a Mac or your own PC, they go to
+  `storage/` in this folder. `STORAGE_DIR=/some/folder` chooses another place.
+- **Logged out after 42 minutes?** Continue picks up where the run stopped.
+- **Your code:** the tester works on a copy of your last commit and never changes your folder.
+- **42's files:** datasets and moulinette are not included. If your project does not contain
+  them, drop the zip files on the page or add `DATA=~/42-files`. They stay on your PC.
+- **Only test projects you trust:** the code runs in a container, but with internet access. It
+  can read the project, the folders its links point to, and past results.
 
-| Command | What it does |
-|---|---|
-| `make run` | Start again with the same project |
-| `make stop` | Stop, nothing is lost |
-| `make clean` | Also delete temporary copies |
-| `make fclean` | Also delete downloads and the image, but keep the results in `reports/` |
-
-Without goinfre, on a Mac or your own PC, everything goes to `storage/` in this folder.
-`STORAGE_DIR=/some/folder` chooses another place, and `DATA=~/42-files` is one more place to look
-for 42's files.
+`make run` starts again and `make stop` stops, nothing is lost. `make clean` also deletes
+temporary copies, `make fclean` everything except the results in `reports/`.
 
 <details>
 <summary>Fill in your bonuses with a file</summary>

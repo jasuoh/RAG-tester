@@ -10,6 +10,8 @@ const FLOW = 0.00011;
 /** How quickly the bend follows the mouse, in milliseconds. */
 const FOLLOW = 350;
 const START = 0.8;
+/** Names of drivers that draw with the processor, which a rehearsal needs for itself. */
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
 const CORNERS = "attribute vec2 corner; void main() { gl_Position = vec4(corner, 0., 1.); }";
 /** Folds a surface, then colours it like metal: the steeper it is, the further along the stops. */
@@ -59,9 +61,7 @@ type Painter = { draw: (time: number, mouse: Mouse) => void; fast: boolean };
 
 /** Draws the metal at a moment. It is fast only with a graphics card, and missing without WebGL. */
 function painter(canvas: HTMLCanvasElement): Painter | undefined {
-  const options: WebGLContextAttributes = { alpha: false, antialias: false, powerPreference: "low-power" };
-  const quick = canvas.getContext("webgl", { ...options, failIfMajorPerformanceCaveat: true });
-  const gl = quick ?? canvas.getContext("webgl", options);
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
   const program = gl?.createProgram();
   if (!gl || !program) return;
   for (const [type, source] of [
@@ -91,7 +91,9 @@ function painter(canvas: HTMLCanvasElement): Painter | undefined {
     gl.uniform3f(at, mouse.x, mouse.y, mouse.bend);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  return { draw, fast: quick !== null };
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return { draw, fast: !SOFTWARE.test(renderer) };
 }
 
 /** Liquid metal behind the page. It stands still while a rehearsal measures this PC. */
