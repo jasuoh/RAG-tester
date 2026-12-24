@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 def download_corpus(cache: Path) -> Path | None:
     """Return the downloaded corpus, or None if that is impossible."""
-    folder = cache / "corpus"
+    folder = cache / f"corpus-{CORPUS.sha256[:12]}"
     ready = folder / CORPUS_NAME
     if ready.is_dir():
         return ready

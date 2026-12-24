@@ -19,12 +19,14 @@ def test_correct_project_passes_everything(make_context: MakeContext) -> None:
     assert (context.ws.corpus / "README.md").is_file()
 
 
-@pytest.mark.parametrize("variant", ["missing_make_rule", "missing_model", "no_fire"])
+@pytest.mark.parametrize(
+    "variant", ["missing_make_rule", "missing_model", "no_fire", "readme_without_ai_note"]
+)
 def test_variant_is_caught(make_context: MakeContext, variant: str) -> None:
     results = by_id(list(setup(make_context(variant))))
     check, status = expected_failure(variant)
     assert results[check].status == status
-    assert [r.id for r in results.values() if r.status == Status.FAIL] == [check]
+    assert [r.id for r in results.values() if r.status != Status.PASS] == [check]
 
 
 def test_unusable_project_gives_one_clear_failure(

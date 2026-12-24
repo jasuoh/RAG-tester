@@ -6,6 +6,14 @@ the machine". Read first:
 - Design: `docs/superpowers/specs/2026-12-24-rag-defense-rehearsal-design.md`
 - Build plan: `docs/superpowers/plans/2026-12-24-rag-defense-rehearsal.md`
 
+Words such as hit, decoy or slice have a fixed meaning: see `GLOSSARY.md`.
+
+## Skills
+
+In `.agents/skills`. Use `add-check` for every new or changed check and `run-rehearsal`
+to see the tester at work. The others are copies from Matt Pocock, listed in
+`SOURCES.md` there.
+
 ## Commands
 
 Must pass before every commit (first time: `npm ci` in `frontend/`):
@@ -20,6 +28,7 @@ It runs these side by side and prints only what failed:
   --check`, `uv run mypy src tests`
 - in `frontend/`: `npm run lint`, `npm run types`, `npm test`, and whether
   `src/api/schema.ts` matches the API (`npm run schema` updates it)
+- the headers and links of all skills
 
 Browser tests start the tester on fake projects by themselves. Run them in
 `frontend/` after changing the page or the API:
@@ -50,6 +59,7 @@ page by hand, run `uv run python ../scripts/dev_server.py` in `backend/`.
   one way per entry and names the check that must notice
 - `fixtures/make_data.py`: writes the mini corpus and mini datasets
 - `docs/superpowers`: design, look and plan
+- `reports`: finished runs as JSON, git-ignored
 
 `core`, `sections` and `planting` never import from `store`, `worker` or `api`.
 

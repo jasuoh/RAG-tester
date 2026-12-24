@@ -22,6 +22,7 @@ check docker-tests backend uv run pytest -p no:cacheprovider --rootdir .. ../doc
 check ruff backend uv run ruff check . ../scripts ../docker/tests
 check format backend uv run ruff format --check . ../scripts ../docker/tests
 check mypy backend uv run mypy src tests
+check skills . python3 scripts/check_skills.py
 check lint frontend npm run lint
 check types frontend npm run types
 check page-tests frontend npm test

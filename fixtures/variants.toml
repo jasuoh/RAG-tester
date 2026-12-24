@@ -68,3 +68,8 @@ edits = [{ file = "src/engine.py", old = "    return best or \"The sources do no
 check = "bonus.caching"
 status = "fail"
 edits = [{ file = "src/engine.py", old = "        key = f\"{self.version}|{method}|{question}\"", new = "        key = f\"{method}|{question}\"" }]
+
+[readme_without_ai_note]
+check = "setup.readme_ai"
+status = "warn"
+edits = [{ file = "README.md", old = "AI was used to write this fixture.\n", new = "" }]
