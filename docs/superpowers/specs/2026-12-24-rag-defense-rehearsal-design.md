@@ -170,7 +170,8 @@ goinfre, the machine's big local disk.
   there, not Docker volumes. Package cache and clones share one disk, so `uv` can
   link packages instead of copying them.
 - 42 PCs use rootless Docker, and its image folder is probably already on goinfre
-  (owner's information, to be confirmed on a campus PC). `make run` checks this.
+  (not confirmed by the owner). Nothing depends on that guess: `make run` asks
+  Docker for the folder and checks where it is and how much space is free.
   If the folder turns out to be in the home folder, it stops and explains how to
   move it; it never changes Docker's settings itself.
 - With rootless Docker, files a container writes can belong to a user id the
@@ -458,7 +459,10 @@ Requested by the project owner; the details are proposals. Everything lives in
 - 42's datasets and moulinette are never committed to our repo or used in CI.
 - Workflows get read-only permissions, except the release job.
 - Also: README with badges and a sample report, issue forms, a pull request
-  template, a contributing guide, a changelog and a license.
+  template, a contributing guide, a changelog and the MIT license.
+- The repo becomes public at the first release (owner's decision; the owner
+  switches it). Before that, the whole history is checked for 42's files,
+  secrets and private data. Copied skills and fonts keep their own licenses.
 - Branch protection is a repository setting the owner has to switch on.
 
 ## Working agreements and agent setup
