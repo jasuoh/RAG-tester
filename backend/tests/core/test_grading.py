@@ -106,3 +106,28 @@ def test_missing_model(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr("fastembed.TextEmbedding", broken)
     assert load_embedder(tmp_path) is None
+
+
+@pytest.mark.parametrize(
+    ("answer", "correct"),
+    [
+        ("The minimum version is 0.10.1.", False),
+        ("The minimum version is 0.9.2.", True),
+        ("At least 0.9.2, and 0.10.1 works too.", True),
+        ("A recent version is needed.", True),
+    ],
+)
+def test_another_number_than_the_reference_is_wrong(answer: str, correct: bool) -> None:
+    reference = "The minimum version is 0.9.2."
+    grade = grade_answer(answer, SOURCES, None, reference, lambda texts: [[1.0], [1.0]])
+    assert grade.correct is correct
+    assert ("other numbers" in grade.reason) is not correct
+
+
+def test_open_questions_may_be_answered_in_other_words() -> None:
+    answer = "Granite is mostly silica (SiO2)."
+    grade = grade_answer(answer, SOURCES, "oxides of silicon", None, None, other_words=True)
+    assert (grade.grade, grade.correct) == (Grade.WEAK, None)
+    assert "expected words" in grade.reason
+    strict = grade_answer(answer, SOURCES, "oxides of silicon", None, None)
+    assert strict.correct is False

@@ -449,7 +449,19 @@ place, but ranked too low (with its rank).
 - Before release, try it on two or three other students' projects, so that a
   different but correct design is not failed.
 - Finally, run it on `jasuoh/42-RAG-against-the-machine` with the real data. The
-  planted thresholds (reworded, semantic, answers) are provisional until then.
+  thresholds were checked there, see below.
+
+**Calibration, 2026-12-24.** Two Full runs with 42's data, seeds 619321 and 80440:
+
+| Measured | Values | Decision |
+|---|---|---|
+| Recall@5 docs, code | 0.830, 0.576 | Equal to the moulinette to three decimals |
+| Planted, exact (seed 80440) | 19 of 19 | Bars stay |
+| Planted, reworded | 7 and 10 of 20 | 0.50 stays, it only warns |
+| Planted answers | 3 and 4 of 4 | Pass from 2 stays |
+| Graded answers | 12 read by hand | 0.70 and 0.40 stay. Another number than the reference is now wrong, and other words on open data are no longer |
+| Semantic half | not measured, the project was run without bonuses; MiniLM alone ranks all 16 pairs first or second | 0.50 stays |
+| Full | 24 and 30 min on 4 slow cores, 8 of them for a second index that is gone now | Under 35 |
 
 ## Repository and CI/CD
 

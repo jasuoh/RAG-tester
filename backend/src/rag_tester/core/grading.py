@@ -93,6 +93,17 @@ def _names(answer: str) -> list[str]:
     return list(dict.fromkeys(name for name in found if name))
 
 
+FIGURE = re.compile(r"(?<![\w.\[])\d+(?:[.,]\d+)*(?![\w\]])")
+
+
+def _other_numbers(answer: str, reference: str, question: str) -> bool:
+    """Tell whether both name numbers, but not one in common. Meaning alone misses that."""
+    asked = set(FIGURE.findall(question))
+    said = set(FIGURE.findall(re.sub(r"^\s*\d+[.)]\s", "", answer, flags=re.M))) - asked
+    wanted = set(FIGURE.findall(reference)) - asked
+    return bool(said and wanted) and said.isdisjoint(wanted)
+
+
 def _similarity(one: Sequence[float], other: Sequence[float]) -> float:
     dot = sum(a * b for a, b in zip(one, other, strict=True))
     lengths = sum(a * a for a in one) ** 0.5 * sum(b * b for b in other) ** 0.5
@@ -106,8 +117,12 @@ def grade_answer(
     reference: str | None,
     embed: Embedder | None,
     question: str = "",
+    other_words: bool = False,
 ) -> AnswerGrade:
-    """Grade one answer against an exact value, or else a reference answer."""
+    """Grade one answer against an exact value, or else a reference answer.
+
+    With `other_words`, a missing value proves nothing: "silica" is right for "oxides of silicon".
+    """
     known = f"{sources_text}\n{question}"
     names = _names(answer)
     invented = [name for name in names if not contains(known, name)]
@@ -128,6 +143,8 @@ def grade_answer(
     if expected is not None:
         correct = contains(answer, expected)
         first = "It has the right value" if correct else "The right value is missing"
+        if other_words and not correct:
+            correct, first = None, "The expected words are missing, so compare it yourself"
     elif reference and embed:
         similarity = _similarity(*embed([answer, reference]))
         correct = True if similarity >= CLOSE else False if similarity < FAR else None
@@ -136,6 +153,8 @@ def grade_answer(
             None: "It is only partly like the reference",
             False: "It says something else than the reference",
         }[correct]
+        if _other_numbers(answer, reference, question):
+            correct, first = False, "It has other numbers than the reference"
     else:
         first = "Nothing to compare it with"
 

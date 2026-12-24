@@ -231,7 +231,13 @@ def _graded(ctx: RunContext, asked: list[Asked], found: dict[str, AnswerResult])
         result = found[item.id]
         sources = "\n".join(_text(ctx, source) for source in result.retrieved_sources)
         grade = grade_answer(
-            result.answer, sources, item.expected, item.reference, embed, item.question
+            result.answer,
+            sources,
+            item.expected,
+            item.reference,
+            embed,
+            item.question,
+            other_words=item.kind == "open",
         )
         counts[grade.grade] += 1
         shown.append(
