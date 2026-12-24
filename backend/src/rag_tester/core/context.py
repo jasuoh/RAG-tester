@@ -54,6 +54,9 @@ class RunConfig(BaseModel):
     bonus: BonusConfig = Field(default_factory=BonusConfig)
 
 
+SHOWN_CHARS = 200
+
+
 class Planted(BaseModel):
     """The made-up facts and whether they are in the whole corpus or the slice."""
 
@@ -134,10 +137,16 @@ class RunContext:
         """Build a result whose section is the first part of its id."""
         if ran is not None:
             fields = {
-                "command": ran.argv,
+                "command": [_shorten(part) for part in ran.argv],
                 "output": ran.output,
                 "duration_s": ran.duration_s,
                 **fields,
             }
         section = Section(id.split(".")[0])
         return CheckResult(id=id, section=section, title=title, status=status, **fields)
+
+
+def _shorten(part: str) -> str:
+    if len(part) <= SHOWN_CHARS:
+        return part
+    return f"{part[:60]}... ({len(part)} characters)"

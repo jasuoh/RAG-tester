@@ -17,8 +17,9 @@ export function CommandBox({ command, output, live }: Props) {
   const [copied, setCopied] = useState(false);
   const box = useRef<HTMLPreElement>(null);
   useEffect(() => {
-    if (live && box.current) box.current.scrollTop = box.current.scrollHeight;
-  }, [live, output]);
+    // The last lines say how it ended.
+    if (box.current) box.current.scrollTop = box.current.scrollHeight;
+  }, [output]);
 
   async function copy() {
     if (!command) return;

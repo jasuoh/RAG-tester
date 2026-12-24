@@ -40,12 +40,14 @@ function Details({ check }: { check: Check }) {
   );
 }
 
-function CheckList({ checks }: { checks: Check[] }) {
+const urgency = (check: Check) => (check.status === "fail" ? 0 : check.status === "warn" ? 1 : 2);
+
+export function CheckList({ checks }: { checks: Check[] }) {
   const firstProblem = checks.find((check) => check.status === "fail");
   const [open, setOpen] = useState<string | undefined>(firstProblem?.id);
   return (
     <ul>
-      {checks.map((check) => {
+      {checks.toSorted((a, b) => urgency(a) - urgency(b)).map((check) => {
         const shown = open === check.id;
         return (
           <li key={check.id}>
