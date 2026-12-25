@@ -31,9 +31,35 @@ RULE = re.compile(r"^([^\s#:=][^#:=]*):(?!=)", re.MULTILINE)
 LEXICAL = re.compile(r"bm[\W_]?25|okapi|tf[\W_]?idf|inverse[\W_]document", re.IGNORECASE)
 
 
+ECHO = re.compile(r"\s*@?(echo|printf)\b[^&;|]*$")
+# The options of chapter V.2, and whether --strict includes them.
+MYPY_OPTIONS = {
+    "--warn-return-any": True,
+    "--warn-unused-ignores": True,
+    "--ignore-missing-imports": False,
+    "--disallow-untyped-defs": True,
+    "--check-untyped-defs": True,
+}
+MYPY_FILES = ("pyproject.toml", "mypy.ini", ".mypy.ini", "setup.cfg")
+
+
 def make_rules(makefile: str) -> set[str]:
     """Return the names of all rules in a Makefile."""
     return {name for match in RULE.finditer(makefile) for name in match[1].split()}
+
+
+def lint_problems(commands: str, settings: str) -> list[str]:
+    """Return what the lint rule leaves out. mypy may also read its options from a file."""
+    run = "\n".join(line for line in commands.splitlines() if not ECHO.match(line))
+    missing = [tool for tool in ("flake8", "mypy") if not re.search(rf"\b{tool}\b", run)]
+    if "mypy" in missing:
+        return missing
+    strict = "--strict" in run
+    for option, in_strict in MYPY_OPTIONS.items():
+        name = option.removeprefix("--").replace("-", "_")
+        if not (option in run or name in settings or (strict and in_strict)):
+            missing.append(option)
+    return missing
 
 
 def readme_first_line_ok(readme: str) -> bool:
@@ -83,14 +109,23 @@ def setup(ctx: RunContext) -> Iterator[CheckResult]:
         return
     # Linted before the corpus arrives, so vLLM's own style is not held against the project.
     lint = ctx.run("make", "lint", timeout_s=LINT_TIMEOUT_S)
+    status, found = Status.PASS, "It ended without an error"
+    if lint.returncode != 0:
+        status, found = Status.FAIL, ended(lint)
+    else:
+        commands = ctx.run("make", "-n", "lint", timeout_s=LINT_TIMEOUT_S).output
+        settings = "\n".join(_read(ctx.ws.root / name) for name in MYPY_FILES)
+        if missing := lint_problems(commands, settings):
+            status = Status.WARN
+            found = f"It ended without an error, but this is missing: {', '.join(missing)}"
     yield ctx.result(
         "setup.lint",
         "make lint finds no problem",
-        Status.PASS if lint.returncode == 0 else Status.FAIL,
+        status,
         ran=lint,
         subject_ref="V.2",
-        expected="exit code 0",
-        found="It ended without an error" if lint.returncode == 0 else ended(lint),
+        expected="No error from flake8 and mypy, with the five mypy options of the subject",
+        found=found,
     )
     ctx.ensure_corpus()
     ctx.prepare_data()

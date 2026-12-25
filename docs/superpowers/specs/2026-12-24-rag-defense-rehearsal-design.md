@@ -270,6 +270,8 @@ fields and models are fine, since the subject allows them.
 - Fail: missing `src/`, `pyproject.toml`, `uv.lock`, `README.md`, Makefile or one
   of its rules (`install run debug clean lint`); failing `uv sync` or `make lint`;
   wrong README first line; the project calling the moulinette.
+- Warn: `make lint` does not run flake8, mypy or one of the subject's mypy options,
+  which may also stand in mypy's settings.
 - Warn: no sign of BM25 or TF-IDF in the code or dependencies (the subject demands
   at least one, but a self-written version may be hard to recognise); no use of `tqdm` found; `Qwen/Qwen3-0.6B` not mentioned; large data files committed.
 - Warn about each missing README point of chapter VIII: a section that is missing or
@@ -449,6 +451,8 @@ k_field = "k"
   pages would be equally valid matches. Files stay under 800 characters since
   MiniLM reads only the start of a text. Code verifies no word stem is shared.
 - Incremental speed is only judged if the first index took over 10 seconds.
+- A made-up fact the search misses anyway never counts against incremental indexing,
+  the cache or the API. If too few are found to judge, the student is asked to show it.
 - Cache speed: compare a first query with the median of three repeats, after
   warming up with another query. Under 10 % gain is **manual**, not a failure:
   start-up time can hide a real cache.

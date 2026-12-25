@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +9,9 @@ from fixtures import expected_failure
 from rag_tester.core.bonus import BonusConfig, BonusError, load_bonus
 from rag_tester.core.context import RunContext
 from rag_tester.core.models import CheckResult, Status
+from rag_tester.core.search import SearchRun, search_questions
+from rag_tester.core.server import Reply, StudentServer
+from rag_tester.planting.facts import Fact
 from rag_tester.sections import bonus as module
 from rag_tester.sections.bonus import bonus, cache_status, incremental_status, try_bonus
 
@@ -75,6 +79,69 @@ def test_stale_query_cache_is_caught(project: MakeContext) -> None:
 def test_index_that_ignores_changes_is_not_incremental(project: MakeContext) -> None:
     results = run(project("stale_index"), incremental={"enabled": True})
     assert results["bonus.incremental"].status == Status.FAIL
+
+
+def _never_find(monkeypatch: pytest.MonkeyPatch, chosen: Callable[[list[Fact]], Fact]) -> list[str]:
+    """Let the search miss one fact each time, as a weak ranking does. Returns its question."""
+    asked: list[str] = []
+    real = search_questions
+
+    def search(ctx: RunContext, questions: dict[str, str], *args: Any, **more: Any) -> SearchRun:
+        if not asked:
+            world = module._Bonus(ctx)
+            facts = [*world.exact.facts, *world.other_facts().facts]
+            asked.append(
+                chosen([f for f in facts if f.kind == "docs" and not f.many_bytes]).question
+            )
+        run = real(ctx, questions, *args, **more)
+        missed = [id for id, question in questions.items() if question == asked[0]]
+        return run.model_copy(update={"results": run.results | {id: [] for id in missed}})
+
+    monkeypatch.setattr(module, "search_questions", search)
+    return asked
+
+
+def test_a_fact_the_search_misses_is_not_the_fault_of_the_cache(
+    project: MakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _never_find(monkeypatch, lambda facts: facts[2])
+    result = run(project(), caching={"enabled": True})["bonus.caching"]
+    assert result.status in (Status.PASS, Status.MANUAL), result.found
+
+
+def test_a_fact_the_search_misses_is_not_the_fault_of_indexing(
+    project: MakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Half of these facts are the ones written after the first index.
+    _never_find(monkeypatch, lambda facts: facts[len(facts) // 2 + 1])
+    result = run(project(), incremental={"enabled": True})["bonus.incremental"]
+    assert result.status == Status.PASS, result.found
+
+
+def test_http_asks_for_a_fact_the_search_finds(
+    project: MakeContext, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent: list[Any] = []
+    real = StudentServer.post
+
+    def post(self: StudentServer, path: str, body: Any, timeout_s: float) -> Reply:
+        sent.append(body)
+        return real(self, path, body, timeout_s)
+
+    monkeypatch.setattr(StudentServer, "post", post)
+    first: list[str] = []
+    real_search = search_questions
+
+    def search(ctx: RunContext, questions: dict[str, str], *args: Any, **more: Any) -> SearchRun:
+        run = real_search(ctx, questions, *args, **more)
+        first[:] = [next(f for f in module._Bonus(ctx).exact.facts if not f.many_bytes).question]
+        lost = [id for id, question in questions.items() if question in first]
+        return run.model_copy(update={"results": run.results | {id: [] for id in lost}})
+
+    monkeypatch.setattr(module, "search_questions", search)
+    result = run(project(), http={"command": "serve --port {port}"})["bonus.http"]
+    assert result.status == Status.PASS, result.found
+    assert first and sent[0]["query"] != first[0]
 
 
 @pytest.mark.parametrize(

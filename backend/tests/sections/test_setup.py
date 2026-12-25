@@ -6,7 +6,7 @@ import pytest
 from conftest import MakeContext, by_id
 from fixtures import expected_failure, make_student
 from rag_tester.core.models import Status
-from rag_tester.sections.setup import make_rules, readme_first_line_ok, setup
+from rag_tester.sections.setup import lint_problems, make_rules, readme_first_line_ok, setup
 
 
 def test_correct_project_passes_everything(make_context: MakeContext) -> None:
@@ -20,7 +20,14 @@ def test_correct_project_passes_everything(make_context: MakeContext) -> None:
 
 
 @pytest.mark.parametrize(
-    "variant", ["missing_make_rule", "missing_model", "no_fire", "readme_without_ai_note"]
+    "variant",
+    [
+        "missing_make_rule",
+        "missing_model",
+        "no_fire",
+        "readme_without_ai_note",
+        "lint_without_mypy",
+    ],
 )
 def test_variant_is_caught(make_context: MakeContext, variant: str) -> None:
     results = by_id(list(setup(make_context(variant))))
@@ -95,3 +102,24 @@ def test_weak_readme_only_warns(make_context: MakeContext) -> None:
 def test_make_rules() -> None:
     text = "CC := x\ninstall run: dep\n\techo a:b\n.PHONY: all\nlint:: x\nFLAGS=a:b\n"
     assert make_rules(text) == {"install", "run", ".PHONY", "lint"}
+
+
+FLAGS = (
+    "--warn-return-any --warn-unused-ignores --ignore-missing-imports "
+    "--disallow-untyped-defs --check-untyped-defs"
+)
+
+
+@pytest.mark.parametrize(
+    ("commands", "settings", "problems"),
+    [
+        (f"flake8 .\nmypy . {FLAGS}", "", []),
+        ("uv run flake8 .\nuv run mypy . --strict --ignore-missing-imports", "", []),
+        ("flake8 . && mypy .", FLAGS.replace("--", "").replace("-", "_"), []),
+        (f"mypy . {FLAGS}", "", ["flake8"]),
+        ("echo mypy\nflake8 .", "", ["mypy"]),
+        (f"flake8 .\nmypy . {FLAGS}".replace("--warn-return-any", ""), "", ["--warn-return-any"]),
+    ],
+)
+def test_lint_runs_what_the_subject_says(commands: str, settings: str, problems: list[str]) -> None:
+    assert lint_problems(commands, settings) == problems

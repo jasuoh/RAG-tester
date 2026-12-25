@@ -80,3 +80,8 @@ edits = [{ file = "src/engine.py", old = "        key = f\"{self.version}|{metho
 check = "setup.readme_ai"
 status = "warn"
 edits = [{ file = "README.md", old = "AI was used to write this fixture.\n", new = "" }]
+
+[lint_without_mypy]
+check = "setup.lint"
+status = "warn"
+edits = [{ file = "Makefile", old = "\tuv run mypy . $(MYPY_FLAGS)\n", new = "" }]

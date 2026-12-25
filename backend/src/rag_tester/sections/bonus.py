@@ -29,6 +29,7 @@ SEARCH_LIMIT_S = 60
 ANSWER_LIMIT_S = 180
 INDEX_LIMIT_S = 600
 
+UNCLEAR = "The search finds too few made-up facts to judge this, so show it yourself"
 TRIED_QUESTION = "How do I start the server?"
 TITLES = {
     "semantic": "Semantic search finds the same meaning in other words",
@@ -100,6 +101,14 @@ class _Bonus:
     def search(self, facts: Sequence[Fact], args: str = "") -> SearchRun:
         questions = {fact.id: fact.question for fact in facts}
         return search_questions(self.ctx, questions, K, _split(args), scope="Bonuses")
+
+    def found_after_rebuild(self, facts: Sequence[Fact]) -> list[Fact]:
+        """Return the facts a new index finds. The others are missed by the ranking."""
+        self.ctx.ws.reset_index()
+        if not _good(self.index()):
+            return []
+        results = self.search(facts).results
+        return [fact for fact in facts if is_hit(fact, results.get(fact.id, []), K)]
 
     def default_meaning(self) -> int:
         """Return how many facts the default search finds by their meaning."""
@@ -249,13 +258,17 @@ def _incremental(world: _Bonus) -> CheckResult:
         run = world.search([edited, added, deleted])
         found = run.results
         problems = []
-        if not is_hit(edited, found.get(edited.id, []), K):
+        missed = [fact for fact in (edited, added) if not is_hit(fact, found.get(fact.id, []), K)]
+        blamed = world.found_after_rebuild(missed) if missed else []
+        if edited in blamed:
             problems.append("The edited file still has its old content")
-        if not is_hit(added, found.get(added.id, []), K):
+        if added in blamed:
             problems.append("The new file was not found")
         if any(source.file_path == deleted.file_path for all in found.values() for source in all):
             problems.append("The deleted file is still returned")
         status, text = incremental_status(problems, first, ran.duration_s)
+        if not problems and len(missed) == 2:
+            status, text = Status.MANUAL, UNCLEAR
     return _result(ctx, "incremental", status, text, ran, expected)
 
 
@@ -292,9 +305,14 @@ def _caching(world: _Bonus) -> CheckResult:
     ctx = world.ctx
     expected = "The same results faster, and new results after the file changed"
     facts = [fact for fact in world.exact.facts if fact.kind == "docs" and not fact.many_bytes]
-    fact, other = facts[2], facts[3]
-    world.search([other])  # Fills the caches of the operating system.
-    runs = [world.search([fact]) for _ in range(4)]
+    world.search([facts[0]])  # Fills the caches of the operating system.
+    for fact in facts[2:]:
+        start = world.search([fact])
+        if not _good(start.ran) or is_hit(fact, start.results.get(fact.id, []), K):
+            break
+    else:
+        return _result(ctx, "caching", Status.MANUAL, UNCLEAR, start.ran, expected)
+    runs = [start, *(world.search([fact]) for _ in range(3))]
     bad = next((run for run in runs if not _good(run.ran)), None)
     if bad:
         return _result(ctx, "caching", Status.FAIL, ended(bad.ran), bad.ran, expected)
@@ -316,8 +334,10 @@ def _caching(world: _Bonus) -> CheckResult:
             status, text = cache_status(
                 runs[0].ran.duration_s, [run.ran.duration_s for run in runs[1:]]
             )
-        else:
+        elif after.results == runs[0].results or world.found_after_rebuild([moved]):
             status, text = Status.FAIL, "After the file changed, the old result came back"
+        else:
+            status, text = Status.MANUAL, UNCLEAR
     return _result(ctx, "caching", status, text, after.ran, expected)
 
 
@@ -338,7 +358,10 @@ def _expect_ok(reply: Reply, what: str) -> None:
 
 def _http(world: _Bonus) -> CheckResult:
     ctx, http = world.ctx, world.config.http
-    fact = next(fact for fact in world.exact.facts if not fact.many_bytes)
+    facts = [fact for fact in world.exact.facts if not fact.many_bytes]
+    results = world.search(facts).results
+    # A fact the search itself misses would say nothing about the API.
+    fact = next((f for f in facts if is_hit(f, results.get(f.id, []))), facts[0])
     good = {http.query_field: fact.question, http.k_field: 5}
     file = Path(fact.file_path).name
 
