@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-25
 
 The first version. It rehearses the defense of "RAG against the machine", subject 2.0:
 

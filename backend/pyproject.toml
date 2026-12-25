@@ -1,6 +1,6 @@
 [project]
 name = "rag-tester"
-version = "0.1.0"
+version = "1.0.0"
 description = "Defense rehearsal for the 42 project RAG against the machine"
 requires-python = ">=3.12"
 license = "MIT"
