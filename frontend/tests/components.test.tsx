@@ -102,3 +102,24 @@ test("commands and output stay in one line and scroll sideways", () => {
   const output = screen.getByLabelText("Output");
   expect(output.className).toMatch(/whitespace-pre(?!-wrap)/);
 });
+
+test("nothing changes while somebody reads a long line sideways", async () => {
+  const { rerender } = render(<CommandBox command={["first"]} output="" live commandOnly />);
+  const command = screen.getByLabelText("Command");
+  command.scrollLeft = 80;
+  fireEvent.scroll(command);
+  rerender(<CommandBox command={["second"]} output="" live commandOnly />);
+  expect(command.textContent).toBe("first");
+  await userEvent.click(screen.getByRole("button", { name: "Back to live" }));
+  expect(command.textContent).toBe("second");
+  expect(command.scrollLeft).toBe(0);
+});
+
+test("another command starts at its beginning", () => {
+  const { rerender } = render(<CommandBox command={["first"]} output="a" />);
+  screen.getByLabelText("Command").scrollLeft = 80;
+  screen.getByLabelText("Output").scrollLeft = 80;
+  rerender(<CommandBox command={["second"]} output="b" />);
+  expect(screen.getByLabelText("Command").scrollLeft).toBe(0);
+  expect(screen.getByLabelText("Output").scrollLeft).toBe(0);
+});
