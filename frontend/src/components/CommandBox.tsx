@@ -54,8 +54,14 @@ export function CommandBox({ command: newest, output: arriving, live, tall, comm
     <div className={`overflow-hidden rounded-2xl bg-code font-mono text-[13px] leading-[1.7] ${tall ? "flex min-h-0 flex-1 flex-col" : ""}`}>
       {command && (
         <div className="flex items-start gap-3 px-4 pt-3.5 pb-1 last:pb-3.5">
-          {/* Always as high as three lines, so that nothing below moves with each command. */}
-          <code className={`min-w-0 flex-1 pt-0.5 break-words ${commandOnly ? "line-clamp-3 h-[calc(5.1em+2px)]" : ""}`}>{shellCommand(command)}</code>
+          <code
+            tabIndex={0}
+            role="group"
+            aria-label="Command"
+            className="min-w-0 flex-1 overflow-x-auto pt-0.5 pr-8 whitespace-nowrap [scrollbar-width:none] mask-[linear-gradient(to_left,transparent,#000_2rem)]"
+          >
+            {shellCommand(command)}
+          </code>
           {held && (
             <button type="button" onClick={() => setHeld(undefined)} className="rounded-full bg-button text-button-ink px-3 py-1 font-sans font-semibold">
               Back to live
@@ -66,7 +72,7 @@ export function CommandBox({ command: newest, output: arriving, live, tall, comm
           </button>
         </div>
       )}
-      {!commandOnly && <pre ref={box} onScroll={scrolled} tabIndex={0} aria-label="Output" className={`overflow-auto px-4 pt-1 pb-4 break-words whitespace-pre-wrap text-mute ${tall ? "max-h-72 xl:max-h-none xl:min-h-0 xl:flex-1 xl:basis-0" : "max-h-72"}`}>
+      {!commandOnly && <pre ref={box} onScroll={scrolled} tabIndex={0} aria-label="Output" className={`overflow-auto px-4 pt-1 pb-4 whitespace-pre text-mute [scrollbar-width:thin] ${tall ? "max-h-72 xl:max-h-none xl:min-h-0 xl:flex-1 xl:basis-0" : "max-h-72"}`}>
         {settled(output) || (live ? "Waiting for output" : "No output")}
       </pre>}
     </div>

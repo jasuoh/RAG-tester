@@ -92,3 +92,13 @@ test("the live output waits while somebody reads further up", async () => {
   rerender(<CommandBox command={["second"]} output="two three" live />);
   expect(box.textContent).toBe("two three");
 });
+
+test("commands and output stay in one line and scroll sideways", () => {
+  render(<CommandBox command={["uv", "run", "x".repeat(300)]} output={"y".repeat(300)} />);
+  const command = screen.getByLabelText("Command");
+  expect(command.className).toContain("whitespace-nowrap");
+  // Somebody without a mouse has to reach the end as well.
+  expect(command.tabIndex).toBe(0);
+  const output = screen.getByLabelText("Output");
+  expect(output.className).toMatch(/whitespace-pre(?!-wrap)/);
+});
