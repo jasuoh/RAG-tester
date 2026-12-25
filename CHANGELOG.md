@@ -8,5 +8,5 @@ The first version. It rehearses the defense of "RAG against the machine", subjec
   fuzzing, open data, answers and bonuses
 - Quick and Full modes, and Continue after a logout
 - History with a curve for each main number, comparison of two runs, upload of 42's files
-- A dark and a light look that scroll smoothly without a graphics card
+- Five looks, dark and light, that scroll smoothly without a graphics card
 - One `make run`, with everything large on goinfre

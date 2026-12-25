@@ -123,3 +123,21 @@ test("another command starts at its beginning", () => {
   expect(screen.getByLabelText("Command").scrollLeft).toBe(0);
   expect(screen.getByLabelText("Output").scrollLeft).toBe(0);
 });
+
+test("the settings close with a click anywhere else", async () => {
+  render(<><p>Elsewhere</p><Settings /></>);
+  await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+  await userEvent.click(screen.getByRole("radio", { name: "Graphite" }));
+  expect(document.documentElement.dataset.theme).toBe("graphite");
+  // Still open, so that several looks can be tried.
+  expect(screen.getByRole("radio", { name: "Violet" })).toBeTruthy();
+  await userEvent.click(screen.getByText("Elsewhere"));
+  expect(screen.queryByRole("radio", { name: "Violet" })).toBeNull();
+});
+
+test("an unknown saved look falls back to the PC's", () => {
+  localStorage.setItem("ragvex", JSON.stringify({ theme: "neon" }));
+  applySettings();
+  expect(["dark", "light"]).toContain(document.documentElement.dataset.theme);
+  localStorage.clear();
+});

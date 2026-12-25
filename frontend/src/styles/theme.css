@@ -3,7 +3,9 @@
 @import "@fontsource-variable/jetbrains-mono";
 
 /* Midnight cyan and porcelain with cobalt. Green, amber and red always mean a result. Text colours are checked by tests/contrast.test.ts. */
-[data-theme="dark"] {
+[data-theme="dark"],
+[data-theme="graphite"],
+[data-theme="violet"] {
   color-scheme: dark;
   --base: #050b14;
   --metal-1: #050b14;
@@ -46,7 +48,8 @@
   --shadow: rgb(0 0 0 / 0.35);
 }
 
-[data-theme="light"] {
+[data-theme="light"],
+[data-theme="silver"] {
   color-scheme: light;
   --base: #e6eef8;
   --metal-1: #cbdaee;
@@ -87,6 +90,100 @@
   --light-2: #7da2ff;
   --light-3: #8fb6ff;
   --shadow: rgb(15 40 90 / 0.1);
+}
+
+/* The looks below only change what makes them different. */
+[data-theme="graphite"] {
+  --base: #08090b;
+  --metal-1: #08090b;
+  --metal-2: #15171b;
+  --metal-3: #363a41;
+  --metal-4: #23262b;
+  --metal-5: #0c0d10;
+  --glass-1: rgb(16 17 20 / 0.74);
+  --glass-2: rgb(16 17 20 / 0.66);
+  --line: rgb(222 226 232 / 0.22);
+  --edge-lit: rgb(240 243 247 / 0.44);
+  --edge: rgb(222 226 232 / 0.16);
+  --edge-dim: rgb(222 226 232 / 0.07);
+  --shimmer: rgb(245 247 250 / 0.42);
+  --selected: rgb(222 226 232 / 0.11);
+  --track: rgb(222 226 232 / 0.14);
+  --fill-1: rgb(238 241 245 / 0.78);
+  --fill-2: rgb(158 166 177 / 0.5);
+  --fill-edge: rgb(240 243 247 / 0.4);
+  --ink: #f4f5f7;
+  --mute: #b4b9c1;
+  --accent: #d5dae1;
+  --dot: #a4aab3;
+  --mark: #08090b;
+  --button: #dfe3e9;
+  --button-ink: #0c0d10;
+  --chrome: linear-gradient(177deg, #ffffff 24%, #c3c8d0 47%, #70767f 56%, #ffffff 58%, #b4bac3 86%);
+  --light-1: #aeb5bf;
+  --light-2: #ffffff;
+  --light-3: #d5dae1;
+}
+
+[data-theme="silver"] {
+  --base: #eceef1;
+  --metal-1: #d3d7dd;
+  --metal-2: #eceef1;
+  --metal-3: #ffffff;
+  --metal-4: #e1e4e9;
+  --metal-5: #ced2d9;
+  --line: rgb(30 34 41 / 0.18);
+  --edge: rgb(30 34 41 / 0.14);
+  --edge-dim: rgb(30 34 41 / 0.09);
+  --shimmer: rgb(30 34 41 / 0.34);
+  --selected: rgb(30 34 41 / 0.07);
+  --code: rgb(30 34 41 / 0.05);
+  --track: rgb(30 34 41 / 0.1);
+  --fill-1: rgb(120 128 140 / 0.8);
+  --fill-2: rgb(52 58 68 / 0.78);
+  --fill-edge: rgb(30 34 41 / 0.4);
+  --ink: #15181d;
+  --mute: #4b525d;
+  --accent: #343a44;
+  --dot: #6f7783;
+  --button: #23272e;
+  --chrome: linear-gradient(177deg, #15181d 24%, #4b525d 47%, #a0a8b3 56%, #1b1f25 58%, #4b525d 86%);
+  --light-1: #4b525d;
+  --light-2: #a0a8b3;
+  --light-3: #c6cbd3;
+  --shadow: rgb(30 34 41 / 0.12);
+}
+
+[data-theme="violet"] {
+  --base: #0c0916;
+  --metal-1: #0c0916;
+  --metal-2: #1b1530;
+  --metal-3: #42325f;
+  --metal-4: #2a2145;
+  --metal-5: #120d20;
+  --glass-1: rgb(20 15 34 / 0.74);
+  --glass-2: rgb(20 15 34 / 0.66);
+  --line: rgb(205 190 245 / 0.23);
+  --edge-lit: rgb(228 218 252 / 0.42);
+  --edge: rgb(205 190 245 / 0.16);
+  --edge-dim: rgb(205 190 245 / 0.07);
+  --shimmer: rgb(228 218 252 / 0.4);
+  --selected: rgb(205 190 245 / 0.12);
+  --track: rgb(205 190 245 / 0.15);
+  --fill-1: rgb(205 188 250 / 0.76);
+  --fill-2: rgb(150 125 225 / 0.46);
+  --fill-edge: rgb(222 210 252 / 0.4);
+  --ink: #f4f1fb;
+  --mute: #bbb1ce;
+  --accent: #b9a3f5;
+  --dot: #aa9fc0;
+  --mark: #120d20;
+  --button: #c3b0f7;
+  --button-ink: #150f26;
+  --chrome: linear-gradient(177deg, #ffffff 24%, #cfc0f2 47%, #7a679f 56%, #faf7ff 58%, #beaee6 86%);
+  --light-1: #b9a3f5;
+  --light-2: #e2d8ff;
+  --light-3: #cfd4ff;
 }
 
 @theme inline {
@@ -217,6 +314,11 @@
     border-radius: 22px;
     will-change: translate;
   }
+  /* Shows a look before it is chosen. */
+  .swatch {
+    border: 1px solid var(--line);
+    background: linear-gradient(100deg, var(--metal-2) 45%, var(--metal-3) 45% 62%, var(--button) 62%);
+  }
   /* A glass tube with coloured glass in it. The icon next to it says how it went. */
   .tube {
     position: relative;
@@ -254,7 +356,7 @@
   #chrome :nth-child(3 of [lighting-color]) {
     lighting-color: var(--light-3);
   }
-  [data-theme="light"] .chrome {
+  :is([data-theme="light"], [data-theme="silver"]) .chrome {
     filter: none;
   }
   @media (forced-colors: active) {

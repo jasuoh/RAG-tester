@@ -129,7 +129,9 @@ in this folder only shows the first idea.
 - **Chrome:** only the one headline of a page looks like metal.
 - **Bars and checkboxes:** thick and round like glass tubes, in the accent color, with a small
   line at the limit. The icon next to a bar says whether it passed.
-- **Dark and light:** both exist. The page follows the PC's setting and has a switch.
+- **Looks:** the page follows the PC's dark or light setting. The settings also offer
+  Graphite, Silver and Violet. None uses green, amber or red as its accent, because
+  those mean a result.
 - **Glass:** see-through panels with a thin edge and round corners.
 - **Font:** Inter, with JetBrains Mono for commands. Both are served by the
   app itself, so the page loads nothing from other sites.

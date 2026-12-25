@@ -1,17 +1,29 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { saveSettings, type Theme, useSettings } from "../settings";
 
-const THEMES: [Theme, string][] = [
+const LOOKS: [Theme, string][] = [
   ["auto", "Like the PC"],
   ["dark", "Dark"],
   ["light", "Light"],
+  ["graphite", "Graphite"],
+  ["silver", "Silver"],
+  ["violet", "Violet"],
 ];
 
 export function Settings() {
   const [open, setOpen] = useState(false);
   const { theme, effects } = useSettings();
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const elsewhere = (event: Event) => {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", elsewhere);
+    return () => document.removeEventListener("pointerdown", elsewhere);
+  }, [open]);
   return (
-    <div className="relative" onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+    <div ref={menu} className="relative" onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
       <button
         type="button"
         aria-label="Settings"
@@ -29,10 +41,11 @@ export function Settings() {
         <div className="glass solid menu absolute top-12 right-0 z-20 grid w-56 gap-1 p-4">
           <fieldset className="grid gap-1">
             <legend className="mb-1 font-semibold">Colours</legend>
-            {THEMES.map(([value, name]) => (
+            {LOOKS.map(([value, name]) => (
               <label key={value} className="flex items-center gap-2.5 py-1">
                 <input type="radio" name="theme" className="size-4 accent-button" checked={theme === value} onChange={() => saveSettings({ theme: value })} />
                 {name}
+                {value !== "auto" && <span data-theme={value} aria-hidden className="swatch ml-auto h-5 w-9 rounded-full" />}
               </label>
             ))}
           </fieldset>

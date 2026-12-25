@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { THEMES } from "../src/settings";
 
 type Colour = [number, number, number, number];
 const css = readFileSync("src/styles/theme.css", "utf8");
 
 function tokens(theme: string): Record<string, string> {
-  const block = new RegExp(`\\[data-theme="${theme}"\\]\\s*{([^}]*)}`).exec(css)?.[1] ?? "";
-  return Object.fromEntries([...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]]));
+  // A look may build on another one, so later blocks change earlier ones.
+  const blocks = [...css.matchAll(/^((?:\[data-theme="\w+"\][,\s]*)+){([^}]*)}/gm)].filter((m) => m[1]!.includes(`"${theme}"`));
+  return Object.fromEntries(blocks.flatMap((block) => [...block[2]!.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]])));
 }
 
 function colour(text: string | undefined): Colour {
@@ -34,7 +36,7 @@ function contrast(a: Colour, b: Colour): number {
 
 const inks = ["ink", "mute", "found-ink", "fact-ink", "bad-ink"];
 
-test.each(["dark", "light"])("text is readable on every %s surface", (theme) => {
+test.each(THEMES)("text is readable on every %s surface", (theme) => {
   const t = tokens(theme);
   const weak: string[] = [];
   for (const below of ["base", "metal-1", "metal-2", "metal-3", "metal-4", "metal-5"]) {
@@ -53,5 +55,6 @@ test.each(["dark", "light"])("text is readable on every %s surface", (theme) => 
       }
     }
   }
+  if (contrast(colour(t["button-ink"]), colour(t.button)) < 4.5) weak.push("button");
   expect([...new Set(weak)]).toEqual([]);
 });

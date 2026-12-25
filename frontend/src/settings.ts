@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-export type Theme = "auto" | "dark" | "light";
+/** Every look has its colours in theme.css. */
+export const THEMES = ["dark", "light", "graphite", "silver", "violet"] as const;
+export type Theme = "auto" | (typeof THEMES)[number];
 interface Stored {
   theme: Theme;
   effects: boolean;
@@ -12,7 +14,7 @@ const listeners = new Set<() => void>();
 function read(): Stored {
   try {
     const { theme, effects } = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Stored>;
-    return { theme: theme === "dark" || theme === "light" ? theme : "auto", effects: effects !== false };
+    return { theme: THEMES.find((known) => known === theme) ?? "auto", effects: effects !== false };
   } catch {
     return { theme: "auto", effects: true };
   }
