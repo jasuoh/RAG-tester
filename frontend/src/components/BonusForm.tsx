@@ -54,7 +54,7 @@ function Field({ label, value, placeholder, action, onChange }: FieldProps) {
         spellCheck={false}
         autoComplete="off"
         onChange={(event) => onChange(event.target.value)}
-        className="w-full rounded-lg bg-code px-3 py-2 font-mono text-[13px] leading-6 text-ink placeholder:text-mute"
+        className="w-full rounded-xl bg-code px-3 py-2 font-mono text-[13px] leading-6 text-ink placeholder:text-mute"
       />
     </div>
   );

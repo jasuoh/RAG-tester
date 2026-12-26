@@ -148,17 +148,21 @@ in this folder only shows the first idea.
 - **History and comparison:** the five main numbers per run, a small curve for each once
   a project has two finished runs, and bars for before and after. An arrow and a word say
   better, worse or same; times within 10 % count as the same.
-- **Particles:** a slowly turning ball. Its 20 large dots are the planted facts and
-  change color when found or missed, and every finished check sends a wave through it. It is large only on the live page.
-- **Mouse:** the glass edges near the mouse shine a little, and it tilts and spins the ball,
-  whose dots step aside. All of it rests while speed is measured.
-- **Speed:** the page runs on the PC being timed. The ball stands still while index
+- **Drop:** a slowly turning drop of liquid metal. Its 20 glass beads are the planted
+  facts and change color when found or missed, and every finished check sends a wave
+  through it. It is large on the start and live pages, and next to the verdict. A browser
+  without WebGL shows a ball of dots instead.
+- **Panels:** headline, main button and drop stand directly on the background; only lists
+  and numbers sit in glass. The main button is polished metal.
+- **Mouse:** the glass edges near the mouse shine a little, and it tilts the drop. All of
+  it rests while speed is measured.
+- **Speed:** the page runs on the PC being timed. The drop stands still while index
   or search time is measured, when the tab is hidden, and when the system asks for
   reduced motion. A switch turns all effects off. Nothing blurs its background, and the
   metal rests while the page scrolls, so that scrolling stays smooth on a slow PC.
 - Text has a contrast of at least 4.5:1; some amber text in the light mockup still
   has to be darkened. Pages also work at phone width.
-- The ball is plain canvas code, without a 3D or animation library. **(call)**
+- The drop is our own WebGL code and the ball plain canvas code, without a 3D or animation library. **(call)**
 
 ## Tech stack
 

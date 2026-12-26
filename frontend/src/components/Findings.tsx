@@ -36,7 +36,7 @@ export function Findings({ check }: { check: Check }) {
       {finding.input.kind !== "argument" && (
         <div>
           <p className="text-[14.5px] text-mute">{finding.input.name ? `With this file in the corpus: ${finding.input.name}` : "With this dataset file"}</p>
-          <pre tabIndex={0} aria-label="Input" className="max-h-48 overflow-auto rounded-lg bg-code px-4 py-3 font-mono text-[13px] break-all whitespace-pre-wrap">
+          <pre tabIndex={0} aria-label="Input" className="max-h-48 overflow-auto rounded-xl bg-code px-4 py-3 font-mono text-[13px] break-all whitespace-pre-wrap">
             {readable(finding.input.content_base64)}
           </pre>
         </div>

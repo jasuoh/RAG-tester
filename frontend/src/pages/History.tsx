@@ -4,8 +4,10 @@ import { type RunWithNumbers, useRuns } from "../api/client";
 import { Progress } from "../components/Progress";
 import { scores } from "../components/Scores";
 import { StatusIcon } from "../components/StatusIcon";
-import { BUTTON, Page, Panel, Problem } from "../components/ui";
+import { Page, Panel, Problem } from "../components/ui";
 import { day, MODE_NAMES, runName, runStatus } from "../words";
+
+const LINK = "rounded-full polished px-5 py-2.5 text-[15px] font-semibold";
 
 const COLUMNS = ["Docs", "Code", "Facts", "Index", "Search"];
 
@@ -20,7 +22,7 @@ function Row({ run, several, picked, onPick }: { run: RunWithNumbers; several: b
       )}
       <Link
         href={`/runs/${run.id}`}
-        className="grid grid-cols-[30px_minmax(0,1fr)] items-center gap-y-2 rounded-lg px-3 py-3 hover:bg-selected lg:grid-cols-[30px_minmax(0,1fr)_minmax(0,1.3fr)] 2xl:grid-cols-[30px_minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-x-2"
+        className="grid grid-cols-[30px_minmax(0,1fr)] items-center gap-y-2 rounded-xl px-3 py-3 hover:bg-selected lg:grid-cols-[30px_minmax(0,1fr)_minmax(0,1.3fr)] 2xl:grid-cols-[30px_minmax(0,1fr)_minmax(0,1.9fr)] lg:gap-x-2"
       >
         <span className="self-start">
           <StatusIcon status={runStatus(run)} />
@@ -69,12 +71,12 @@ export function History() {
   const several = new Set(runs.data?.map((run) => run.project_name)).size > 1;
 
   return (
-    <Page title="Past runs">
+    <Page note="Past runs">
       {runs.error && <Problem>{runs.error.message}</Problem>}
       {runs.data?.length === 0 && (
         <Panel>
           <p className="mb-5">Nothing here yet. Your first rehearsal will appear in this list.</p>
-          <Link href="/" className={BUTTON}>
+          <Link href="/" className={LINK}>
             New rehearsal
           </Link>
         </Panel>
@@ -86,7 +88,7 @@ export function History() {
           <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-3">
             <p className="text-mute">Choose two finished runs to see what changed.</p>
             {newer !== undefined && (
-              <Link href={`/compare/${older}/${newer}`} className={BUTTON}>
+              <Link href={`/compare/${older}/${newer}`} className={LINK}>
                 Compare
               </Link>
             )}

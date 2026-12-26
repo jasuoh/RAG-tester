@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from "react";
-import type { FactState } from "../components/Spotlight";
+import type { FactState } from "../components/FactBall";
 import type { Check, RunState, Verdict } from "./client";
 
 const OUTPUT_CHARS = 6000;

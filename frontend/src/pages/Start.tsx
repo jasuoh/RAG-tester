@@ -4,8 +4,9 @@ import { isActive, type Project, type Section, useProject, useRuns, useStart } f
 import { type Bonus, BonusForm, saveBonus, savedBonus } from "../components/BonusForm";
 import { DataFiles, filesFound } from "../components/DataFiles";
 import { Facts } from "../components/Facts";
-import { Button, BUTTON, Page, Panel, Problem } from "../components/ui";
-import { type FactState, Spotlight } from "../components/Spotlight";
+import { Button, Page, Panel, Problem } from "../components/ui";
+import type { FactState } from "../components/FactBall";
+import { MetalDrop } from "../components/MetalDrop";
 import { More } from "../components/More";
 import { StatusIcon } from "../components/StatusIcon";
 import { ago, count, runName, runStatus, SECTION_NAMES, SECTION_TEXTS } from "../words";
@@ -33,28 +34,33 @@ function gigabytes(bytes: number): string {
 /** Nothing is hidden yet, so every fact is still open. */
 const HIDDEN = Array<FactState>(20).fill("open");
 
-function ProjectState({ project }: { project: Project }) {
+function ProjectHead({ project }: { project: Project }) {
   const changed = project.uncommitted ?? [];
   const links = project.broken_links ?? [];
   return (
-    <div className="mt-3 grid gap-2">
-      {project.commit && project.committed_at && (
-        <p className="text-lg text-mute">
-          Last commit {project.commit.slice(0, 7)}, {ago(project.committed_at)}
-        </p>
-      )}
-      {project.problem && <Problem>{project.problem}</Problem>}
-      {changed.length > 0 && (
-        <p className="text-fact-ink" title={changed.join("\n")}>
-          {count(changed.length, "file")} not committed. We test your last commit, like the defense does.
-        </p>
-      )}
-      {links.length > 0 && (
-        <p className="text-fact-ink">
-          {links.length === 1 ? "This link leads" : "These links lead"} nowhere: {links.join(", ")}. Was goinfre cleaned?
-        </p>
-      )}
-    </div>
+      <div className="min-w-0">
+        <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight break-all md:text-[64px]">{project.name}</h1>
+        {project.commit && project.committed_at && (
+          <p className="text-lg text-mute">
+            Last commit {project.commit.slice(0, 7)}, {ago(project.committed_at)}
+          </p>
+        )}
+        {project.problem && (
+          <div className="mt-2">
+            <Problem>{project.problem}</Problem>
+          </div>
+        )}
+        {changed.length > 0 && (
+          <p className="mt-2 text-fact-ink" title={changed.join("\n")}>
+            {count(changed.length, "file")} not committed. We test your last commit, like the defense does.
+          </p>
+        )}
+        {links.length > 0 && (
+          <p className="mt-2 text-fact-ink">
+            {links.length === 1 ? "This link leads" : "These links lead"} nowhere: {links.join(", ")}. Was goinfre cleaned?
+          </p>
+        )}
+      </div>
   );
 }
 
@@ -90,49 +96,47 @@ export function Start() {
   }
 
   return (
-    <Page
-      title={view?.name ?? "Ragvex"}
-      behind={<Spotlight facts={HIDDEN} sweep paused={current !== undefined} />}
-      // Its place is kept, so that the button does not jump when it arrives.
-      below={<div className="min-h-10">{view && <ProjectState project={view} />}</div>}
-    >
+    <Page note="New rehearsal">
       {project.error && (
-        <div className="mb-4">
+        <div className="mb-4 px-1">
           <Problem>{project.error.message}</Problem>
         </div>
       )}
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="grid min-w-0 gap-6">
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How thorough?">
-              {MODES.map((item) => (
-                <label
-                  key={item.mode}
-                  className="group grid content-start gap-1 rounded-[14px] px-5 py-4 outline-[1.5px] -outline-offset-[1.5px] outline-line hover:bg-selected has-checked:bg-panel has-checked:outline-[3px] has-checked:-outline-offset-[3px] has-checked:outline-accent has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-                >
-                  <input type="radio" name="mode" className="sr-only" checked={mode === item.mode} onChange={() => setMode(item.mode)} />
-                  <b className="figure text-[34px] leading-none">{item.name}</b>
-                  <span className="text-mute group-has-checked:text-ink">{item.text}</span>
-                </label>
-              ))}
-            </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:min-h-[calc(100dvh-9.2rem)] xl:items-stretch">
+        <section className="grid grid-cols-1 items-start gap-x-6 gap-y-8 py-3 md:px-6 md:py-6 xl:grid-cols-[minmax(0,460px)_minmax(0,1fr)] xl:pt-[max(1.5rem,6dvh)]">
+          <div className="grid min-w-0 gap-8">
+          {/* Its place is kept, so that the button does not jump when it arrives. */}
+          <div className="min-h-[82px]">{view && <ProjectHead project={view} />}</div>
+          <div className="grid gap-2 rounded-[20px] bg-code p-1.5 sm:grid-cols-2" role="radiogroup" aria-label="How thorough?">
+            {MODES.map((item) => (
+              <label
+                key={item.mode}
+                className="rounded-[15px] px-[18px] py-4 has-checked:bg-selected has-checked:outline-2 has-checked:-outline-offset-2 has-checked:outline-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+              >
+                <input type="radio" name="mode" className="sr-only" checked={mode === item.mode} onChange={() => setMode(item.mode)} />
+                <b className="block text-xl font-semibold">{item.name}</b>
+                {item.text}
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {current ? (
-              <Link href={`/runs/${current.id}`} className={`${BUTTON} grid! min-h-20 content-center rounded-[14px]! text-xl!`}>
+              <Link href={`/runs/${current.id}`} className="rounded-full polished px-8 py-4 text-lg font-semibold">
                 Watch the running rehearsal
               </Link>
             ) : (
-              <Button className="min-h-20 rounded-[14px]! text-left text-xl!" onClick={begin} disabled={!view || view.problem != null || lowDisk || picked.length === 0 || start.isPending}>
+              <Button className="px-8 py-4 text-lg" onClick={begin} disabled={!view || view.problem != null || lowDisk || picked.length === 0 || start.isPending}>
                 Start {mode} rehearsal
               </Button>
             )}
+            {start.error && <Problem>{start.error.message}</Problem>}
           </div>
-          {start.error && <Problem>{start.error.message}</Problem>}
-          <div className="border-t border-line">
+          <div className="grid gap-1">
             <More title="What we check" note={picked.length === offered.length ? `All ${count(offered.length, "section")}` : `${picked.length} of ${count(offered.length, "section")}`}>
               <button type="button" className="mb-4 rounded-lg text-mute underline underline-offset-2" onClick={() => setLeft(picked.length ? SECTIONS : [])}>
                 {picked.length ? "Choose none" : "Choose all"}
               </button>
-            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
               {SECTIONS.map((section) => {
                 const available = offered.includes(section);
                 return (
@@ -184,18 +188,22 @@ export function Start() {
                 onChange={(event) => setSeed(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 aria-label="Seed"
                 placeholder="Random"
-                className="w-28 rounded-lg bg-code px-3 py-2 text-ink placeholder:text-mute"
+                className="w-28 rounded-xl bg-code px-3 py-2 text-ink placeholder:text-mute"
               />
             </More>
           </div>
-        </div>
+          </div>
+          <div className="halo sticky top-24 -mx-6 hidden h-[min(70dvh,820px)] xl:block">
+            <MetalDrop facts={HIDDEN} paused={current !== undefined} />
+          </div>
+        </section>
         <div className={`flex flex-col gap-6 ${runs.isPending || project.isPending ? "hidden" : ""}`}>
           <Panel title="Past runs">
             {!runs.data?.length && <p className="text-mute">Your first rehearsal will appear here.</p>}
             <ul>
               {runs.data?.slice(0, 5).map((run) => (
                 <li key={run.id}>
-                  <Link href={`/runs/${run.id}`} className="-mx-3 grid grid-cols-[30px_1fr_auto] rounded-lg px-3 py-2 hover:bg-selected">
+                  <Link href={`/runs/${run.id}`} className="-mx-3 grid grid-cols-[30px_1fr_auto] rounded-xl px-3 py-2 hover:bg-selected">
                     <StatusIcon status={runStatus(run)} label={runName(run)} />
                     <b className="font-semibold">{runName(run)}</b>
                     <span className="text-mute">{ago(run.created_at)}</span>
@@ -210,7 +218,7 @@ export function Start() {
             )}
           </Panel>
           {view && (
-            <section className="panel px-5 py-1.5 md:px-6">
+            <section className="glass px-6 py-3">
               <More title="This PC" note={fine ? "All set" : "Something to look at"} open={lowDisk || !filesFound(view.files)}>
                 <DataFiles files={view.files} />
                 <Facts

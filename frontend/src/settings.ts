@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** Every look has its colours in theme.css. */
-export const THEMES = ["dark", "light", "blackout"] as const;
+export const THEMES = ["dark", "light", "graphite", "silver", "violet"] as const;
 export type Theme = "auto" | (typeof THEMES)[number];
 interface Stored {
   theme: Theme;
