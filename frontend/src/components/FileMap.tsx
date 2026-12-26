@@ -43,14 +43,14 @@ export function FileMap({ fact }: { fact: FactView }) {
                   : `${places.length > 1 ? "Places" : "Place"} ${places.map((range) => range.place).join(", ")}`}
               </span>
             </div>
-            <div className="tube h-4">
+            <div className="meter h-4">
               {length === undefined && <span className="absolute inset-x-3 text-[12px] leading-4 text-mute">This file does not exist</span>}
               {length !== undefined &&
                 places.map((range) => (
                   <span
                     key={range.place}
                     data-range
-                    className="absolute inset-y-0 rounded-full bg-mute/60"
+                    className="absolute inset-y-0 bg-mute/60"
                     style={{
                       left: percent(range.first_character_index, length),
                       width: percent(range.last_character_index - range.first_character_index, length),
@@ -99,7 +99,7 @@ export function Facts({ check }: { check: Check }) {
                 type="button"
                 aria-expanded={shown}
                 onClick={() => setOpen(shown ? undefined : fact.name)}
-                className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[30px_minmax(0,1fr)] gap-x-1 rounded-xl px-2 py-1.5 text-left hover:bg-selected sm:grid-cols-[30px_minmax(0,1fr)_auto]"
+                className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[30px_minmax(0,1fr)] gap-x-1 rounded-lg px-2 py-1.5 text-left hover:bg-selected sm:grid-cols-[30px_minmax(0,1fr)_auto]"
               >
                 <StatusIcon status={fact.state === "found" ? "pass" : "fail"} />
                 <span>{fact.name}</span>
@@ -110,7 +110,7 @@ export function Facts({ check }: { check: Check }) {
               {shown && (
                 <div className="grid gap-3 pt-1 pb-4 sm:pl-[34px]">
                   <p>{fact.question}</p>
-                  <pre className="overflow-x-auto rounded-xl bg-code px-4 py-3 font-mono text-[13px] whitespace-pre-wrap">{fact.sentence}</pre>
+                  <pre className="overflow-x-auto rounded-lg bg-code px-4 py-3 font-mono text-[13px] whitespace-pre-wrap">{fact.sentence}</pre>
                   <FileMap fact={fact} />
                 </div>
               )}

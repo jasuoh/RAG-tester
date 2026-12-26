@@ -7,16 +7,16 @@ import { Panel } from "./ui";
 export function Results({ checks, section, onLatest }: { checks: Check[]; section?: Section; onLatest: () => void }) {
   const shown = section ? checks.filter((check) => check.section === section) : checks.slice(-20);
   return (
-    <Panel className="xl:flex xl:min-h-0 xl:flex-[3] xl:flex-col">
+    <Panel className="min-w-0 lg:self-start">
       <div className="mb-2.5 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-semibold">{section ? SECTION_NAMES[section] : "Latest results"}</h2>
+        <h2 className="text-xl font-semibold">{section ? SECTION_NAMES[section] : "Latest results"}</h2>
         {section && (
           <button type="button" onClick={onLatest} className="text-mute underline underline-offset-3 hover:text-ink">
             Show latest
           </button>
         )}
       </div>
-      <ul key={section} className="max-h-80 overflow-y-auto xl:max-h-none xl:min-h-0">
+      <ul key={section} className="max-h-80 overflow-y-auto">
         {shown.toReversed().map((check) => (
           <li key={check.id} className="arrive grid grid-cols-[30px_1fr] py-1.5">
             <StatusIcon status={check.status} />

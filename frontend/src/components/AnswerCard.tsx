@@ -23,7 +23,7 @@ function AnswerCard({ item }: { item: AnswerView }) {
   return (
     <div className="grid gap-3 pt-1 pb-5 sm:pl-[34px]">
       <p>{item.reason}</p>
-      <blockquote className="max-h-80 overflow-auto rounded-xl bg-code px-4 py-3 break-words whitespace-pre-wrap" tabIndex={0} aria-label="Answer">
+      <blockquote className="max-h-80 overflow-auto rounded-lg bg-code px-4 py-3 break-words whitespace-pre-wrap" tabIndex={0} aria-label="Answer">
         {item.answer.trim() || <span className="text-mute">(no text)</span>}
       </blockquote>
       <dl className="grid gap-x-5 gap-y-1.5 sm:grid-cols-[90px_1fr]">
@@ -54,7 +54,7 @@ export function Answers({ check }: { check: Check }) {
             type="button"
             aria-expanded={open === i}
             onClick={() => setOpen(open === i ? undefined : i)}
-            className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[30px_minmax(0,1fr)_auto] gap-x-1 rounded-xl px-2 py-1.5 text-left hover:bg-selected"
+            className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[30px_minmax(0,1fr)_auto] gap-x-1 rounded-lg px-2 py-1.5 text-left hover:bg-selected"
           >
             <StatusIcon status={GRADES[item.grade].status} label={GRADES[item.grade].name} />
             <span>{item.question}</span>

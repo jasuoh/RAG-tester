@@ -13,7 +13,7 @@ type Change = Comparison["changes"]["better"][number];
 function RunCard({ name, run }: { name: string; run: RunSummary }) {
   return (
     <Panel title={name}>
-      <Link href={`/runs/${run.id}`} className="-mx-3 grid grid-cols-[30px_1fr] rounded-xl px-3 py-2 hover:bg-selected">
+      <Link href={`/runs/${run.id}`} className="-mx-3 grid grid-cols-[30px_1fr] rounded-lg px-3 py-2 hover:bg-selected">
         <StatusIcon status={runStatus(run)} />
         <b className="text-xl font-semibold">{runName(run)}</b>
         <span className="col-start-2 text-mute">
@@ -67,7 +67,7 @@ function MainNumbers({ a, b }: { a: Score[]; b: Score[] }) {
                 <div key={name}>
                   <div className="mb-1.5 flex items-baseline justify-between">
                     <dt className="text-[14.5px] text-mute">{name}</dt>
-                    <dd className={`text-lg font-semibold tabular-nums ${name === "Before" ? "text-mute" : ""}`}>{score.value}</dd>
+                    <dd className={`figure text-xl ${name === "Before" ? "text-mute" : ""}`}>{score.value}</dd>
                   </div>
                   <Bar score={score} fill={fill} />
                 </div>
@@ -83,7 +83,7 @@ function MainNumbers({ a, b }: { a: Score[]; b: Score[] }) {
 
 function OtherNumbers({ numbers }: { numbers: Comparison["changes"]["numbers"] }) {
   return (
-    <section className="glass px-6 py-3 lg:col-span-2">
+    <section className="panel px-5 py-1.5 md:px-6 lg:col-span-2">
       <More title="More numbers" note={count(numbers.length, "number")}>
       <table className="w-full table-fixed text-left">
         <thead className="text-mute">
@@ -114,7 +114,7 @@ export function Compare({ a, b }: { a: number; b: number }) {
   const main = new Set(data?.a.numbers.map((check) => check.id));
   const others = data?.changes.numbers.filter((number) => !main.has(number.id)) ?? [];
   return (
-    <Page note="What changed">
+    <Page title="What changed">
       {error && <Problem>{error.message}</Problem>}
       {data && (
         <div className="grid items-start gap-6 lg:grid-cols-2">

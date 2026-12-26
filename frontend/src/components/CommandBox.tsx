@@ -19,13 +19,11 @@ interface Props {
   command: string[] | null;
   output: string;
   live?: boolean;
-  /** Take all the height there is. */
-  tall?: boolean;
   /** Leaves out what it prints. */
   commandOnly?: boolean;
 }
 
-export function CommandBox({ command: newest, output: arriving, live, tall, commandOnly }: Props) {
+export function CommandBox({ command: newest, output: arriving, live, commandOnly }: Props) {
   const [copied, setCopied] = useState(false);
   // Somebody who scrolled up or sideways is reading, so nothing may move under their eyes.
   const [held, setHeld] = useState<{ command: string[] | null; output: string }>();
@@ -64,7 +62,7 @@ export function CommandBox({ command: newest, output: arriving, live, tall, comm
   }
 
   return (
-    <div className={`overflow-hidden rounded-2xl bg-code font-mono text-[13px] leading-[1.7] ${tall ? "flex min-h-0 flex-1 flex-col" : ""}`}>
+    <div className="overflow-hidden rounded-lg bg-code font-mono text-[13px] leading-[1.7]">
       {command && (
         <div className="flex items-start gap-3 px-4 pt-3.5 pb-1 last:pb-3.5">
           <div className="min-w-0 flex-1 rounded-md outline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-accent">
@@ -80,16 +78,16 @@ export function CommandBox({ command: newest, output: arriving, live, tall, comm
             </code>
           </div>
           {held && (
-            <button type="button" onClick={backToLive} aria-label="Back to live" className="shrink-0 rounded-full bg-button text-button-ink px-3 py-1 font-sans font-semibold">
+            <button type="button" onClick={backToLive} aria-label="Back to live" className="shrink-0 press rounded-md bg-button text-button-ink px-3 py-1 font-sans font-semibold">
               Live
             </button>
           )}
-          <button type="button" onClick={() => void copy()} className="min-w-[72px] shrink-0 rounded-full bg-selected px-3 py-1 font-sans font-semibold" aria-label={copied ? "Copied" : "Copy command"}>
+          <button type="button" onClick={() => void copy()} className="min-w-[72px] shrink-0 press rounded-md bg-selected px-3 py-1 font-sans font-semibold" aria-label={copied ? "Copied" : "Copy command"}>
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
       )}
-      {!commandOnly && <pre ref={box} onScroll={scrolled} tabIndex={0} aria-label="Output" className={`overflow-auto px-4 pt-1 pb-4 -outline-offset-2 whitespace-pre text-mute [scrollbar-width:thin] ${tall ? "max-h-72 xl:max-h-none xl:min-h-0 xl:flex-1 xl:basis-0" : "max-h-72"}`}>
+      {!commandOnly && <pre ref={box} onScroll={scrolled} tabIndex={0} aria-label="Output" className="max-h-72 overflow-auto px-4 pt-1 pb-4 -outline-offset-2 whitespace-pre text-mute [scrollbar-width:thin]">
         {settled(output) || (live ? "Waiting for output" : "No output")}
       </pre>}
     </div>

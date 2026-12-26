@@ -32,7 +32,7 @@ function Curve({ points }: { points: Point[] }) {
     <li className="min-w-0">
       <span className="text-[15px] tracking-tight text-mute">{score.name}</span>
       <span className="mt-0.5 flex items-baseline justify-between gap-x-2">
-        <b className="text-xl leading-tight whitespace-nowrap font-semibold tracking-tight tabular-nums sm:text-[26px]">{score.value}</b>
+        <b className="figure text-2xl leading-tight whitespace-nowrap sm:text-[30px]">{score.value}</b>
         {at > 0 && <ChangeMark direction={scoreChange(points[at - 1]!.score, score)} />}
       </span>
       {/* The list below holds the same values. */}

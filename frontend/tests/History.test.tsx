@@ -73,6 +73,6 @@ test("a comparison says which numbers got better", async () => {
   });
   const numbers = await screen.findByRole("region", { name: "Numbers" });
   expect(numbers.textContent).toMatch(/Recall@5 in docs.*Worse/);
-  expect(numbers.querySelectorAll(".tube")).toHaveLength(2);
+  expect(numbers.querySelectorAll(".meter")).toHaveLength(2);
   expect(screen.queryByRole("table")).toBeNull();
 });

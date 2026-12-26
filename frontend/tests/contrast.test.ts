@@ -5,10 +5,12 @@ import { THEMES } from "../src/settings";
 type Colour = [number, number, number, number];
 const css = readFileSync("src/styles/theme.css", "utf8");
 
-function tokens(theme: string): Record<string, string> {
-  // A look may build on another one, so later blocks change earlier ones.
-  const blocks = [...css.matchAll(/^((?:\[data-theme="\w+"\][,\s]*)+){([^}]*)}/gm)].filter((m) => m[1]!.includes(`"${theme}"`));
-  return Object.fromEntries(blocks.flatMap((block) => [...block[2]!.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]])));
+const blocks = [...css.matchAll(/^((?:(?:\[data-theme="\w+"\]|\.stage| )+[,\s]*)+){([^}]*)}/gm)];
+
+/** What applies to an element with these selectors, the strongest last. */
+function tokens(selectors: string[]): Record<string, string> {
+  const own = selectors.flatMap((selector) => blocks.filter((m) => m[1]!.split(",").some((one) => one.trim() === selector)));
+  return Object.fromEntries(own.flatMap((block) => [...block[2]!.matchAll(/--([\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2]])));
 }
 
 function colour(text: string | undefined): Colour {
@@ -36,25 +38,36 @@ function contrast(a: Colour, b: Colour): number {
 
 const inks = ["ink", "mute", "found-ink", "fact-ink", "bad-ink"];
 
-test.each(THEMES)("text is readable on every %s surface", (theme) => {
-  const t = tokens(theme);
+const places = THEMES.flatMap((theme) => {
+  const page = [`[data-theme="${theme}"]`];
+  return [
+    [`the ${theme} page`, page],
+    [`the ${theme} stage`, [...page, ".stage", `[data-theme="${theme}"] .stage`]],
+  ] as const;
+});
+
+test.each(places)("text is readable on %s", (_, selectors) => {
+  const t = tokens([...selectors]);
   const weak: string[] = [];
-  for (const below of ["base", "metal-1", "metal-2", "metal-3", "metal-4", "metal-5"]) {
-    for (const glass of ["glass-1", "glass-2"]) {
-      const panel = over(colour(t[glass]), colour(t[below]));
-      for (const [name, surface] of [
-        ["page", colour(t[below])],
-        ["panel", panel],
-        ["selected", over(colour(t.selected), panel)],
-        ["code", over(colour(t.code), panel)],
-      ] as const) {
-        for (const ink of inks) {
-          const value = contrast(colour(t[ink]), surface);
-          if (value < 4.5) weak.push(`${ink} on ${name} over ${below}: ${value.toFixed(2)}`);
-        }
+  for (const below of ["base", "panel", ...(t.deep ? ["deep"] : [])]) {
+    const page = colour(t[below]);
+    for (const [name, surface] of [
+      ["plain", page],
+      ["selected", over(colour(t.selected), page)],
+      ["code", colour(t.code)],
+    ] as const) {
+      for (const ink of inks) {
+        const value = contrast(colour(t[ink]), surface);
+        if (value < 4.5) weak.push(`${ink} on ${name} ${below}: ${value.toFixed(2)}`);
       }
     }
+    // Signs without words: a bar, a filled icon.
+    for (const sign of ["fill", "accent", "found", "fact", "bad"]) {
+      const value = contrast(colour(t[sign]), page);
+      if (value < 3) weak.push(`${sign} on ${below}: ${value.toFixed(2)}`);
+    }
   }
+  for (const sign of ["fact", "bad"]) if (contrast(colour(t.mark), colour(t[sign])) < 3) weak.push(`mark on ${sign}`);
   if (contrast(colour(t["button-ink"]), colour(t.button)) < 4.5) weak.push("button");
-  expect([...new Set(weak)]).toEqual([]);
+  expect(weak).toEqual([]);
 });

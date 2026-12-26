@@ -12,7 +12,7 @@ export function Summary({ title, checks, onSelect }: { title: string; checks: Ch
           key={short}
           type="button"
           onClick={() => onSelect(check)}
-          className="hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[15px] whitespace-nowrap hover:bg-selected lg:flex"
+          className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[15px] whitespace-nowrap hover:bg-selected lg:flex"
         >
           <span className="-mt-[3px]">
             <StatusIcon status={check.status} />

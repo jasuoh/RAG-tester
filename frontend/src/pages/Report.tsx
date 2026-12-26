@@ -8,12 +8,12 @@ import { Misses } from "../components/Misses";
 import { CommandBox } from "../components/CommandBox";
 import { sectionNote, sectionStatus, SectionList } from "../components/SectionList";
 import { StatusIcon } from "../components/StatusIcon";
-import { FactBall } from "../components/FactBall";
+import { Spotlight } from "../components/Spotlight";
 import { plantedFacts, Scores, scores } from "../components/Scores";
 import { Summary } from "../components/Summary";
 import { useScrolledPast } from "../useScrolledPast";
 import { useWide } from "../useWide";
-import { Button, Page, Problem } from "../components/ui";
+import { Button, BUTTON, Page, Problem } from "../components/ui";
 import { clock, count, MODE_NAMES, SECTION_NAMES, STATE_NAMES, VERDICT_NAMES } from "../words";
 
 function subline(run: RunView, failures: number, warnings: number): string {
@@ -78,7 +78,7 @@ function CheckList({ checks, open, onOpen, beside }: ListProps) {
               aria-expanded={beside ? undefined : shown}
               aria-current={beside ? shown : undefined}
               onClick={() => onOpen(shown && !beside ? undefined : check.id)}
-              className={`-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-[30px_1fr_auto] rounded-xl px-3 py-2.5 text-left hover:bg-selected ${beside && shown ? "bg-selected" : ""}`}
+              className={`-mx-3 grid w-[calc(100%+1.5rem)] grid-cols-[30px_1fr_auto] rounded-lg px-3 py-2.5 text-left hover:bg-selected ${beside && shown ? "bg-selected" : ""}`}
             >
               <StatusIcon status={check.status} />
               <span className="min-w-0 font-medium break-words">{check.title}</span>
@@ -108,7 +108,8 @@ function Continue({ run }: { run: RunView }) {
   );
 }
 
-export function Report({ run }: { run: RunView }) {
+/** `resting` keeps the light still while another rehearsal measures this PC. */
+export function Report({ run, resting }: { run: RunView; resting?: boolean }) {
   const mandatory = run.checks.filter((check) => check.mandatory !== false);
   const failures = mandatory.filter((check) => check.status === "fail");
   const warnings = mandatory.filter((check) => check.status === "warn");
@@ -152,51 +153,50 @@ export function Report({ run }: { run: RunView }) {
 
   return (
     <Page
-      note={scrolled ? <Summary title={title} checks={run.checks} onSelect={go} /> : about}
+      title={title}
+      note={scrolled ? <Summary title={title} checks={run.checks} onSelect={go} /> : undefined}
       actions={
-        <Link href="/" className="rounded-full bg-button text-button-ink px-5 py-2.5 text-[15px] font-semibold">
+        <Link href="/" className={`${BUTTON} max-sm:px-3!`}>
           New rehearsal
         </Link>
       }
-    >
-      <div className="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div ref={top} className="grid gap-6 lg:col-span-full xl:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-          <section className="glass flex items-center gap-6 px-6 py-6 md:px-9">
-            <div className="mr-auto min-w-0">
-              <h1 className="chrome w-fit max-w-full text-[40px] leading-tight font-semibold tracking-tight md:text-[56px] xl:text-[42px] 2xl:text-[56px]">{title}</h1>
-              <p className="text-lg text-mute">{subline(run, failures.length, warnings.length)}</p>
-              <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2 empty:hidden">
-                {failures.length > 0 && (
-                  <button type="button" onClick={() => go(failures[0]!)} className="rounded-lg text-left">
-                    <b className="block font-semibold text-bad-ink">{count(failures.length, "failure")}</b>
-                    <span className="text-mute">{failures[0]!.title}</span>
+      behind={<Spotlight facts={facts} paused={resting} lit={run.verdict === "ready"} />}
+      below={
+        <div ref={top} className="mt-4 flex flex-wrap items-end justify-between gap-x-12 gap-y-4">
+          <div>
+            <p className="text-xl">{subline(run, failures.length, warnings.length)}</p>
+            <p className="mt-1 text-mute">{about}</p>
+            {run.state === "interrupted" && <Continue run={run} />}
+          </div>
+          <div className="flex flex-wrap gap-3 empty:hidden">
+            {[
+              { of: failures, word: "failure", ink: "text-bad-ink" },
+              { of: warnings, word: "warning", ink: "text-fact-ink" },
+            ].map(
+              ({ of, word, ink }) =>
+                of.length > 0 && (
+                  <button key={word} type="button" onClick={() => go(of[0]!)} className="press panel max-w-sm px-4 py-3 text-left">
+                    <b className={`block font-semibold ${ink}`}>{count(of.length, word)}</b>
+                    {of[0]!.title}
                   </button>
-                )}
-                {warnings.length > 0 && (
-                  <button type="button" onClick={() => go(warnings[0]!)} className="rounded-lg text-left">
-                    <b className="block font-semibold text-fact-ink">{count(warnings.length, "warning")}</b>
-                    <span className="text-mute">{warnings[0]!.title}</span>
-                  </button>
-                )}
-              </div>
-              {run.state === "interrupted" && <Continue run={run} />}
-            </div>
-            {facts.length > 0 && (
-              <div className="hidden size-[170px] shrink-0 sm:block xl:size-[120px] 2xl:size-[170px]">
-                <FactBall facts={facts} />
-              </div>
+                ),
             )}
-          </section>
-          {scores(run.checks).length > 0 && (
-            <section aria-label="Numbers" className="glass grid items-center px-3 py-4 md:px-5">
-              <Scores checks={run.checks} onSelect={go} />
-            </section>
-          )}
+          </div>
         </div>
+      }
+    >
+      {scores(run.checks).length > 0 && (
+        <section aria-label="Numbers" className="-mx-2.5 mb-6 border-b border-line pb-5 sm:-mx-4">
+          <Scores checks={run.checks} onSelect={go} />
+        </section>
+      )}
+      <div className="mb-8">
         <SectionList items={items} selected={selected} onSelect={setSelected} />
+      </div>
+      <div className="grid gap-x-10 gap-y-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         {selected && (
-          <section className={`glass self-start px-6 py-6 md:px-8 ${beside ? "" : "xl:col-span-2"}`}>
-            <h2 className="mb-2 text-2xl font-semibold tracking-tight">{SECTION_NAMES[selected]}</h2>
+          <section className={`self-start ${beside ? "" : "xl:col-span-2"}`}>
+            <h2 className="mb-2 text-2xl font-semibold">{SECTION_NAMES[selected]}</h2>
             {selected === "bonus" && failures.length > 0 && (
               <p className="mb-3 text-fact-ink">42 only grades bonuses if the whole mandatory part works. Fix the failures first.</p>
             )}
@@ -210,9 +210,9 @@ export function Report({ run }: { run: RunView }) {
           </section>
         )}
         {beside && (
-          <section aria-label={beside.title} className="glass sticky top-[88px] self-start">
-            <div className="max-h-[calc(100dvh-106px)] overflow-y-auto px-6 py-6 md:px-8">
-              <h2 className="mb-3 grid grid-cols-[30px_1fr] text-xl font-semibold tracking-tight">
+          <section aria-label={beside.title} className="panel sticky top-[84px] self-start">
+            <div className="max-h-[calc(100dvh-104px)] overflow-y-auto px-6 py-6">
+              <h2 className="mb-3 grid grid-cols-[30px_1fr] text-xl font-semibold">
                 <StatusIcon status={beside.status} />
                 {beside.title}
               </h2>

@@ -1,6 +1,6 @@
 import type { Check } from "../api/client";
 import { clock } from "../words";
-import type { FactState } from "./FactBall";
+import type { FactState } from "./Spotlight";
 import { StatusIcon } from "./StatusIcon";
 
 export interface Score {
@@ -57,9 +57,9 @@ export function scores(checks: Check[]): Score[] {
 
 export function Bar({ score, fill = "" }: { score: Score; fill?: string }) {
   return (
-    <span className="tube block h-4 w-full" aria-hidden>
-      <span className={`tube-fill block ${fill}`} style={{ width: percent(score.part) }} />
-      {score.mark !== undefined && <span className="absolute inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: percent(score.mark) }} />}
+    <span className="meter block h-2 w-full" aria-hidden>
+      <span className={`meter-fill block ${fill}`} style={{ width: percent(score.part) }} />
+      {score.mark !== undefined && <span className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-ink shadow-[0_0_0_2.5px_var(--base)]" style={{ left: percent(score.mark) }} />}
     </span>
   );
 }
@@ -70,12 +70,12 @@ export function Scores({ checks, onSelect, columns = "lg:grid-cols-[repeat(auto-
     <ul className={`grid grid-cols-2 gap-x-1 sm:gap-x-3 gap-y-1 ${columns}`}>
       {scores(checks).map((score) => (
         <li key={score.name} className="max-sm:last:odd:col-span-2">
-          <button type="button" onClick={() => onSelect(score.check)} className="flex h-full w-full flex-col rounded-2xl px-2.5 py-3 sm:px-4 text-left hover:bg-selected">
+          <button type="button" onClick={() => onSelect(score.check)} className="flex h-full w-full flex-col rounded-lg px-2.5 py-3 sm:px-4 text-left hover:bg-selected">
             <span className="flex justify-between gap-1 text-[15px] tracking-tight text-mute">
               {score.name}
               <StatusIcon status={score.check.status} />
             </span>
-            <b className="mt-1 w-fit text-[26px] leading-tight sm:text-[32px] font-semibold tracking-tight tabular-nums">{score.value}</b>
+            <b className="figure mt-1 w-fit text-[28px] leading-tight sm:text-[36px]">{score.value}</b>
             <span className="mt-3 mb-2.5 block w-full">
               <Bar score={score} />
             </span>

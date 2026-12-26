@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Check, Section } from "../api/client";
 import { clock, count, SECTION_NAMES } from "../words";
 import { type ShownStatus, StatusIcon } from "./StatusIcon";
@@ -7,6 +8,8 @@ export interface SectionItem {
   status: ShownStatus;
   seconds?: number;
   note?: string;
+  /** How much of the expected time has passed, from 0 to 1. */
+  part?: number;
 }
 
 /** The worst result decides how a section looks. */
@@ -29,22 +32,29 @@ interface Props {
   items: SectionItem[];
   selected?: Section;
   onSelect?: (section: Section) => void;
-  /** Uses the whole height it is given. Without it the list stays in view while the page scrolls. */
-  fill?: boolean;
+  /** Shows how far each section is. */
+  live?: boolean;
 }
 
-export function SectionList({ items, selected, onSelect, fill }: Props) {
+/** The sections from left to right, like the cues of a show. In a live run each has a bar that fills. */
+export function SectionList({ items, selected, onSelect, live }: Props) {
   return (
-    <nav aria-label="Sections" className={`glass self-start p-3 ${fill ? "xl:h-full" : "lg:sticky lg:top-[88px]"}`}>
-      <ol className={fill ? "xl:h-full xl:overflow-y-auto" : "lg:max-h-[calc(100dvh-130px)] lg:overflow-y-auto"}>
-        {items.map(({ section, status, seconds, note }) => {
-          const look = `grid w-full grid-cols-[30px_1fr_auto] rounded-2xl px-3.5 py-2.5 text-left ${section === selected ? "bg-selected" : ""} ${status === "waiting" ? "text-mute" : ""}`;
+    <nav aria-label="Sections">
+      <ol className="grid grid-cols-2 gap-x-1.5 gap-y-3 sm:grid-cols-3 xl:grid-cols-[repeat(var(--cues),minmax(0,1fr))]" style={{ "--cues": items.length } as CSSProperties}>
+        {items.map(({ section, status, seconds, note, part }) => {
+          const look = `flex h-full w-full flex-col rounded-lg px-2.5 pt-2.5 pb-3 text-left ${section === selected ? "bg-selected" : ""} ${status === "waiting" ? "text-mute" : ""}`;
+          const done = status !== "running" && status !== "waiting";
           const content = (
             <>
-              <StatusIcon status={status} />
-              <span className="font-semibold">{SECTION_NAMES[section]}</span>
-              <span className="self-center text-[14.5px] text-mute tabular-nums">{seconds === undefined ? "" : clock(seconds)}</span>
-              {note && <span className="col-span-2 col-start-2 text-[14.5px] text-mute">{note}</span>}
+              {live && <span className="meter mb-3 block h-1.5 w-full" aria-hidden>
+                <span className="meter-fill block transition-[width] duration-1000 ease-linear" style={{ width: `${done ? 100 : Math.min(97, (part ?? 0) * 100)}%`, minWidth: status === "waiting" ? 0 : undefined }} />
+              </span>}
+              <span className="flex w-full items-start justify-between gap-2">
+                <StatusIcon status={status} />
+                <span className="text-[14.5px] text-mute tabular-nums">{seconds === undefined ? "" : clock(seconds)}</span>
+              </span>
+              <span className="mt-1.5 leading-tight font-semibold">{SECTION_NAMES[section]}</span>
+              {note && <span className="mt-1 line-clamp-2 text-[14.5px] leading-snug text-mute">{note}</span>}
             </>
           );
           return (
